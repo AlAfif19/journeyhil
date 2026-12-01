@@ -465,6 +465,16 @@
   scroll-margin-top: 8px;
 }
 
+/* Fills the strip behind the frosted caption when the photo itself ends above it. */
+.card-stage-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+
 /* The thumbnail sits behind the photo so something shows while it downloads. */
 .card-stage-photo {
   position: absolute;
@@ -477,7 +487,8 @@
   animation: card-photo-in 380ms ease-out;
 }
 
-/* Keep the player controls above the caption. */
+/* Low subjects and player controls stay above the caption. */
+.card-stage-photo[data-lifted="true"],
 .card-stage video.card-stage-photo {
   height: calc(100% - 128px);
 }

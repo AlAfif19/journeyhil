@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { photoStats, photoThumb, videoPoster } from "../data/hilfiaCard";
+import { photoFocus, photoStats, photoThumb, videoPoster } from "../data/hilfiaCard";
 import { galleryItems } from "../data/journey";
 import "./hilfia-card.css";
 
@@ -25,6 +25,7 @@ export function GalleryBrowser() {
   const visibleItems = galleryItems.filter((item) => tabs[tabIndex].matches(item.src));
   const selected = galleryItems.find((item) => item.src === selectedSrc) ?? galleryItems[0];
   const stats = photoStats(selected);
+  const focus = photoFocus(selected);
 
   function selectPhoto(src: string) {
     setSelectedSrc(src);
@@ -36,6 +37,7 @@ export function GalleryBrowser() {
   return (
     <div className="card-panel card-gallery" lang="id">
       <div className="card-stage" ref={stageRef}>
+        <img className="card-stage-backdrop" src={photoThumb(selected)} alt="" aria-hidden="true" />
         {selected.kind === "video" ? (
           <video
             key={selected.src}
@@ -52,10 +54,14 @@ export function GalleryBrowser() {
           <img
             key={selected.src}
             className="card-stage-photo"
+            data-lifted={focus !== undefined}
             src={selected.src}
             alt={selected.alt}
             loading="lazy"
-            style={{ backgroundImage: `url("${photoThumb(selected)}")` }}
+            style={{
+              backgroundImage: `url("${photoThumb(selected)}")`,
+              ...(focus !== undefined && { objectPosition: `50% ${focus}%`, backgroundPosition: `50% ${focus}%` }),
+            }}
           />
         )}
         <div className="card-stage-info" aria-live="polite">
@@ -87,7 +93,13 @@ export function GalleryBrowser() {
             return (
               <li key={item.src}>
                 <button type="button" aria-pressed={item.src === selected.src} onClick={() => selectPhoto(item.src)}>
-                  <img src={photoThumb(item)} alt="" loading="lazy" decoding="async" />
+                  <img
+                    src={photoThumb(item)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    style={{ objectPosition: `50% ${photoFocus(item) ?? 28}%` }}
+                  />
                   <strong>{item.caption}</strong>
                   <span>
                     Cute Power <b>{itemStats.cutePower}</b>

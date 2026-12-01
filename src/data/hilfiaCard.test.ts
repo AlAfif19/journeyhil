@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ageOn, hilfiaCard, hilfiaSeasons, photoStats, photoThumb, videoPoster } from "./hilfiaCard";
+import { ageOn, hilfiaCard, hilfiaSeasons, photoFocus, photoStats, photoThumb, videoPoster } from "./hilfiaCard";
 import { galleryItems } from "./journey";
 
 const exists = (src: string) => existsSync(join(process.cwd(), "public", src));
@@ -30,6 +30,10 @@ describe("hilfia card", () => {
       expect(season.radar).toHaveLength(6);
       for (const axis of season.radar) expect(axis.value).toBeLessThanOrEqual(100);
     }
+  });
+
+  it("lifts every photo whose subject would sit behind the caption", () => {
+    expect(galleryItems.filter((item) => photoFocus(item) !== undefined)).toHaveLength(12);
   });
 
   it("gives every gallery item a thumbnail and stable stats", () => {

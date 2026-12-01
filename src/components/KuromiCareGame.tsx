@@ -213,6 +213,10 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
       : phase === "acting"
         ? resolveKuromiSprite(state)
         : resolveKuromiSprite({ mood: state.mood, activeAction: null });
+  // On a slow connection, keep the last pose on screen until the next one has arrived.
+  const [loadedPoses, setLoadedPoses] = useState<ReadonlySet<string>>(() => new Set());
+  const shownPose = useRef(pose);
+  if (loadedPoses.has(pose) || !loadedPoses.has(shownPose.current)) shownPose.current = pose;
   const motion = phase === "acting" ? (state.activeAction ?? "idle") : phase;
 
   return (
@@ -254,7 +258,15 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
           <span className="kuromi-shadow" />
           <div className="kuromi-body" data-motion={motion}>
             {poses.map((src) => (
-              <img className="kuromi-pose" key={src} src={src} data-active={src === pose} alt="" loading="lazy" />
+              <img
+                className="kuromi-pose"
+                key={src}
+                src={src}
+                data-active={src === shownPose.current}
+                alt=""
+                loading="lazy"
+                onLoad={() => setLoadedPoses((current) => new Set(current).add(src))}
+              />
             ))}
           </div>
           {feeding && <img className="kuromi-extra" src={feeding} alt="" />}

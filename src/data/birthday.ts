@@ -17,10 +17,10 @@ export const birthdayGift = {
   },
   photos: [
     {
-      src: "/assets/birthday/kemeja-hijau.webp",
-      alt: "Hilfia selfie memakai kemeja hijau dan kerudung hitam",
+      src: "/assets/birthday/kemeja-hijau-hmtl.webp",
+      alt: "Hilfia bergaya peace memakai kemeja hijau HMTL",
       caption: "si *kemeja* _hijau_",
-      position: "52% 50%",
+      position: "50% 15%",
     },
     {
       src: "/assets/birthday/jas-lab.webp",

@@ -31,7 +31,7 @@ function findProcessedAsset(name: string, category?: (typeof processedAssets)[nu
 
 export const assetPaths = {
   photos: {
-    hero: "/assets/library/profile/hilfia-kemeja-hmtl.jpeg",
+    hero: "/assets/photos/hero-hilfia-keren.jpeg",
     cutee: "/assets/photos/hilfia-cutee.jpeg",
     clean: "/assets/photos/hilfia-clean.jpeg",
     hmtl: "/assets/photos/hilfia-hmtl.jpeg",

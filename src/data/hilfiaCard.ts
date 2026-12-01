@@ -10,7 +10,7 @@ export const hilfiaCard = {
   birthday: { year: 2003, month: 12, day: 6 },
   titles: ["Bandung No.1 Paling Lucu", "Squad: HMTL, DPM, Teater Lima Wajah"],
   avatar: `${thumbs}/hilfia-kerudung-suka.webp`,
-  hero: "/assets/photos/hero-hilfia-keren.jpeg",
+  hero: "/assets/photos/hilfia-selfie-kemeja-hijau.webp",
   counters: [
     { icon: "flame", value: "999k", label: "Popularitas" },
     { icon: "heart", value: "24/7", label: "Dikangenin" },
@@ -125,6 +125,30 @@ export function photoStats(item: GalleryItem) {
     cuteRate: (95 + (seed % 50) / 10).toFixed(1),
     medals: [seed % 7, (seed >> 2) % 9, (seed >> 4) % 5, (seed >> 3) % 6, 7],
   };
+}
+
+/**
+ * Photos whose subject sits low, as the percentage to focus on from the top.
+ * They are shown above the caption so it never covers the person.
+ */
+const lowSubjects: Record<string, number> = {
+  "after-sidang-sempro": 100,
+  "mentor-anak": 72,
+  "hilfi-mubes": 80,
+  "hilfia-mubes": 75,
+  "hilfia-clean-bisa-jadi-hero": 100,
+  "hilfia-alay": 55,
+  "hilfia-ombak": 85,
+  "hilfia-ombak-inagurasi": 80,
+  "hilfia-stia": 100,
+  "hilfia-stia-lapang": 85,
+  "hilfia-pengenalan-ring-1": 75,
+  "panitia-ombak": 65,
+};
+
+export function photoFocus(item: GalleryItem): number | undefined {
+  const fileName = item.src.split("/").at(-1) ?? "";
+  return lowSubjects[fileName.replace(/\.[a-z0-9]+$/, "")];
 }
 
 export function photoThumb(item: GalleryItem) {

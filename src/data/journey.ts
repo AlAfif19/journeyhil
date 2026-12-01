@@ -92,6 +92,8 @@ export const timelineItems: TimelineItem[] = [
 function makeCaption(name: string) {
   if (name.toLowerCase() === "hilfia clean ( bisa jadi hero )") return "Hilfia";
 
+  if (name.toLowerCase() === "pap hilfia kepagn 2") return "Pap Hilfia Kepang";
+
   return name
     .split(" ")
     .filter(Boolean)
