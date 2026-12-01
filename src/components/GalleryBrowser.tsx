@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { photoFocus, photoStats, photoThumb, videoPoster } from "../data/hilfiaCard";
+import { photoFocus, photoStage, photoStats, photoThumb, videoPoster } from "../data/hilfiaCard";
 import { galleryItems } from "../data/journey";
 import "./hilfia-card.css";
 
@@ -47,9 +47,10 @@ export function GalleryBrowser() {
             key={selected.src}
             className="card-stage-photo"
             data-lifted={focus !== undefined}
-            src={selected.src}
+            src={photoStage(selected)}
             alt={selected.alt}
             loading="lazy"
+            decoding="async"
             style={{
               backgroundImage: `url("${photoThumb(selected)}")`,
               ...(focus !== undefined && { objectPosition: `50% ${focus}%`, backgroundPosition: `50% ${focus}%` }),

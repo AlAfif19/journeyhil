@@ -154,6 +154,11 @@ export function photoThumb(item: GalleryItem) {
   return item.src.replace("/library/", "/thumbs/").replace(/\.[a-z0-9]+$/, ".webp");
 }
 
+/** A lighter copy for the gallery: opening many full photos in a row can exhaust a phone. */
+export function photoStage(item: GalleryItem) {
+  return item.src.replace("/library/", "/stage/").replace(/\.[a-z0-9]+$/, ".webp");
+}
+
 export function videoPoster(item: GalleryItem) {
   return item.src.replace("/library/profile/", "/posters/").replace(/\.mp4$/, "-poster.webp");
 }

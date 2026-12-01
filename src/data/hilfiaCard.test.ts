@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ageOn, hilfiaCard, hilfiaSeasons, photoFocus, photoStats, photoThumb, videoPoster } from "./hilfiaCard";
+import { ageOn, hilfiaCard, hilfiaSeasons, photoFocus, photoStage, photoStats, photoThumb, videoPoster } from "./hilfiaCard";
 import { galleryItems } from "./journey";
 
 const exists = (src: string) => existsSync(join(process.cwd(), "public", src));
@@ -39,6 +39,7 @@ describe("hilfia card", () => {
   it("gives every gallery item a thumbnail and stable stats", () => {
     for (const item of galleryItems) {
       expect(exists(photoThumb(item)), item.src).toBe(true);
+      if (item.kind !== "video") expect(exists(photoStage(item)), item.src).toBe(true);
       if (item.kind === "video") expect(exists(videoPoster(item)), item.src).toBe(true);
       expect(photoStats(item)).toEqual(photoStats(item));
     }

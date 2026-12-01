@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { photoThumb } from "../data/hilfiaCard";
+import { photoStage, photoThumb } from "../data/hilfiaCard";
 import { galleryItems } from "../data/journey";
 import { GallerySection } from "./sections";
 
@@ -11,8 +11,8 @@ describe("GallerySection", () => {
     expect(markup).not.toContain("More memories");
     expect(markup).not.toContain("gallery-load-more");
     expect(markup).toContain('loading="lazy"');
-    expect(markup).toContain(galleryItems[0].src);
-    expect(markup).not.toContain(`src="${galleryItems[1].src}"`);
+    expect(markup).toContain(photoStage(galleryItems[0]));
+    expect(markup).not.toContain(`src="${photoStage(galleryItems[1])}"`);
     for (const item of galleryItems) expect(markup).toContain(photoThumb(item));
   });
 });

@@ -264,7 +264,7 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
                 src={src}
                 data-active={src === shownPose.current}
                 alt=""
-                loading="lazy"
+                loading={src === pose ? "eager" : "lazy"}
                 onLoad={() => setLoadedPoses((current) => new Set(current).add(src))}
               />
             ))}
