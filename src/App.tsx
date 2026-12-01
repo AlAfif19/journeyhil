@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { BirthdayPopup } from "./components/BirthdayPopup";
 import { resolveRoute } from "./lib/routing";
 import { NotFound } from "./pages/NotFound";
 import { ThemePage } from "./pages/ThemePage";
@@ -21,6 +22,13 @@ export default function App() {
     };
   }, []);
 
-  if (route.kind === "theme") return <ThemePage theme={route.theme} />;
+  if (route.kind === "theme") {
+    return (
+      <>
+        <ThemePage theme={route.theme} />
+        <BirthdayPopup />
+      </>
+    );
+  }
   return <NotFound />;
 }
