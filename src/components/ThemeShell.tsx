@@ -31,6 +31,10 @@ export function ThemeShell({ theme, children }: { theme: ThemeKey; children: Rea
     return () => window.removeEventListener("birthday:music", pauseForBirthday);
   }, []);
 
+  useEffect(() => {
+    if (isPlaying) window.dispatchEvent(new Event("site:music"));
+  }, [isPlaying]);
+
   function togglePlayback() {
     const audio = audioRef.current;
     if (!audio) return;
@@ -52,7 +56,7 @@ export function ThemeShell({ theme, children }: { theme: ThemeKey; children: Rea
   return (
     <div className={`theme-shell theme-${theme}`}>
       <div className="music-player" aria-label="Kuromi soundtrack player">
-        <audio ref={audioRef} src={currentTrack.src} onEnded={playNext} loop={false} preload="metadata" />
+        <audio ref={audioRef} src={currentTrack.src} onEnded={playNext} loop={false} preload="none" />
         <button type="button" onClick={togglePlayback} aria-label={isPlaying ? "Pause soundtrack" : "Play soundtrack"}>
           {isPlaying ? <Pause aria-hidden="true" size={18} /> : <Play aria-hidden="true" size={18} />}
         </button>

@@ -36,7 +36,6 @@ export function GalleryBrowser() {
   return (
     <div className="card-panel card-gallery" lang="id">
       <div className="card-stage" ref={stageRef}>
-        <img className="card-stage-backdrop" src={photoThumb(selected)} alt="" aria-hidden="true" />
         {selected.kind === "video" ? (
           <video
             key={selected.src}

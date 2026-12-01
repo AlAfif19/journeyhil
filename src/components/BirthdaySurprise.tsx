@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { birthdayGift } from "../data/birthday";
 import { parseMixedText } from "../lib/mixedText";
+import { BirthdaySong } from "./BirthdaySong";
 
 const heartCount = 14;
 // Matches birthday-envelope-open in birthday.css.
@@ -31,14 +32,20 @@ export function PixelHeart({ style, className }: { style?: CSSProperties; classN
   );
 }
 
-export function BirthdaySurprise({ onClose }: { onClose: () => void }) {
+type SurpriseProps = { round: number; isShown: boolean; onClose: () => void };
+
+/** Everything but the song is keyed by round, so it animates again each time the gift is opened. */
+export function BirthdaySurprise({ round, isShown, onClose }: SurpriseProps) {
   const [letterPhase, setLetterPhase] = useState<"sealed" | "opening" | "open">("sealed");
   const letterRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    window.dispatchEvent(new Event("birthday:music"));
     for (const src of birthdayGift.paper) new Image().src = src;
   }, []);
+
+  useEffect(() => {
+    setLetterPhase("sealed");
+  }, [isShown]);
 
   useEffect(() => {
     if (letterPhase !== "opening") return;
@@ -70,7 +77,7 @@ export function BirthdaySurprise({ onClose }: { onClose: () => void }) {
       </div>
       <div className="birthday-surprise">
         <header className="birthday-header">
-          <div className="birthday-headline">
+          <div className="birthday-headline" key={`headline-${round}`}>
             <span className="birthday-gift birthday-gift-opened" aria-hidden="true" />
             <h2 aria-label={birthdayGift.title}>
               <span aria-hidden="true" className="birthday-title-hbd">
@@ -87,21 +94,10 @@ export function BirthdaySurprise({ onClose }: { onClose: () => void }) {
               <MixedText>{birthdayGift.subtitle}</MixedText>
             </p>
           </div>
-          <figure className="birthday-song">
-            <iframe
-              src={`https://www.youtube-nocookie.com/embed/${birthdayGift.song.youtubeId}?autoplay=1&playsinline=1&rel=0&loop=1&playlist=${birthdayGift.song.youtubeId}`}
-              title={birthdayGift.song.title}
-              allow="autoplay; encrypted-media; picture-in-picture"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-            />
-            <figcaption>
-              <MixedText>*lagu* _buat kamu_</MixedText>
-            </figcaption>
-          </figure>
+          <BirthdaySong isShown={isShown} />
         </header>
 
-        <div className="birthday-photos">
+        <div className="birthday-photos" key={`photos-${round}`}>
           {birthdayGift.photos.map((photo) => (
             <figure key={photo.src}>
               <img src={photo.src} alt={photo.alt} style={{ objectPosition: photo.position }} />

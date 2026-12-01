@@ -45,7 +45,7 @@ export function HilfiaCardSection() {
 function ProfileView() {
   return (
     <div className="card-profile">
-      <img className="card-hero" src={hilfiaCard.hero} alt="Hilfia memakai kemeja HMTL sambil bergaya peace" loading="lazy" />
+      <img className="card-hero" src={hilfiaCard.hero} alt="Hilfia berdiri melipat tangan memakai seragam hitam" loading="lazy" />
       <div className="card-info">
         <header className="card-identity">
           <span className="card-avatar">

@@ -158,6 +158,24 @@ export function decodeSharedGameStats(value: string | null): GameStats | null {
   }
 }
 
+export function readSharedGameStats(href: string): GameStats | null {
+  return decodeSharedGameStats(new URL(href).searchParams.get(GAME_STATS_QUERY_PARAM));
+}
+
+/** A link that opens on the game and shows Kuromi exactly as it is now. */
+export function sharedGameUrl(href: string, stats: GameStats) {
+  const url = new URL(href);
+  url.searchParams.set(GAME_STATS_QUERY_PARAM, encodeSharedGameStats(stats));
+  url.hash = "game";
+  return url.toString();
+}
+
+export function withoutSharedStats(href: string) {
+  const url = new URL(href);
+  url.searchParams.delete(GAME_STATS_QUERY_PARAM);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 export function readStoredGameStats(storage: Pick<Storage, "getItem" | "removeItem">): GameStats | null {
   const saved = storage.getItem(GAME_STATS_STORAGE_KEY);
   if (!saved) return null;
@@ -204,6 +222,14 @@ export function moodForStats(stats: GameStats): GameMood {
   if (stats.happiness < 25) return "angry";
   return "happy";
 }
+
+export const moodLabels: Record<GameMood, string> = {
+  happy: "senang",
+  sad: "sedih karena lapar",
+  sleepy: "ngantuk",
+  dirty: "kotor, mau mandi",
+  angry: "ngambek",
+};
 
 export function updateMood(state: Omit<GameState, "mood">): GameState {
   return {

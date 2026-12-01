@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@400;500;600;700;800&family=Pixelify+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -121,7 +119,6 @@ button:focus-visible {
   border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 999px;
   background: rgb(42 27 61 / 70%);
-  backdrop-filter: blur(18px);
 }
 
 .theme-links a {
@@ -293,7 +290,6 @@ button:focus-visible {
   border-radius: 8px;
   background: rgb(255 255 255 / 9%);
   box-shadow: 0 22px 65px rgb(0 0 0 / 18%);
-  backdrop-filter: blur(18px);
 }
 
 .profile-card {
@@ -532,57 +528,6 @@ button:focus-visible {
   opacity: 0.66;
 }
 
-.kuromi-sprite {
-  position: absolute;
-  z-index: 4;
-  bottom: 14%;
-  width: clamp(78px, 13vw, 138px);
-  transform: translateX(-50%);
-  transition: left 520ms ease, bottom 520ms ease, transform 220ms ease, filter 220ms ease;
-  filter: drop-shadow(0 14px 18px rgb(0 0 0 / 35%));
-}
-
-.kuromi-sprite.is-moving {
-  transform: translateX(-50%) translateY(-8px) rotate(-2deg);
-}
-
-.kuromi-sprite.is-walking {
-  width: clamp(68px, 10vw, 114px);
-  transition: left 1.45s ease-in-out, bottom 1.45s ease-in-out, transform 220ms ease, filter 220ms ease;
-  filter: brightness(1.2) contrast(1.08) drop-shadow(0 16px 16px rgb(0 0 0 / 42%));
-}
-
-.kuromi-sprite.is-bathing {
-  animation: bath-splash 780ms ease-in-out infinite;
-  filter: brightness(1.12) drop-shadow(0 0 18px rgb(160 210 235 / 58%)) drop-shadow(0 14px 18px rgb(0 0 0 / 35%));
-}
-
-.kuromi-sprite.action-bath.phase-acting {
-  z-index: 7;
-  width: clamp(92px, 11vw, 126px);
-  filter: brightness(1.2) contrast(1.08) drop-shadow(0 0 20px rgb(160 210 235 / 66%)) drop-shadow(0 14px 18px rgb(0 0 0 / 42%));
-}
-
-.kuromi-sprite.mood-sad,
-.kuromi-sprite.mood-sleepy {
-  filter: grayscale(0.3) drop-shadow(0 14px 18px rgb(0 0 0 / 35%));
-}
-
-.kuromi-sprite.mood-angry {
-  transform: translateX(-50%) rotate(4deg);
-}
-
-@keyframes bath-splash {
-  0%,
-  100% {
-    transform: translateX(-50%) translateY(-8px) rotate(-2deg) scale(1);
-  }
-
-  50% {
-    transform: translateX(-50%) translateY(-14px) rotate(2deg) scale(1.05);
-  }
-}
-
 .game-object {
   display: none;
 }
@@ -636,7 +581,10 @@ button:focus-visible {
 
 .stat-track span {
   display: block;
+  width: 100%;
   height: 100%;
+  transform-origin: 0 50%;
+  transition: transform 500ms ease-out;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--pink), var(--soft-blue));
 }
@@ -691,9 +639,8 @@ button:focus-visible {
   border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 999px;
   color: var(--white);
-  background: rgb(42 27 61 / 74%);
+  background: rgb(42 27 61 / 94%);
   box-shadow: 0 18px 44px rgb(0 0 0 / 28%);
-  backdrop-filter: blur(18px);
 }
 
 .music-player button {
@@ -726,10 +673,7 @@ button:focus-visible {
 }
 
 .theme-magical {
-  background:
-    radial-gradient(circle at 12% 18%, rgb(244 154 194 / 24%), transparent 24%),
-    radial-gradient(circle at 82% 12%, rgb(160 210 235 / 22%), transparent 24%),
-    linear-gradient(140deg, #160f26 0%, #2a1b3d 48%, #46376f 100%);
+  background: #2a1b3d;
 }
 
 .theme-magical::after {
@@ -795,7 +739,6 @@ button:focus-visible {
   content: "LV ";
 }
 
-.theme-pixel .kuromi-sprite,
 .theme-pixel .room-art {
   image-rendering: pixelated;
 }
@@ -1017,7 +960,6 @@ button:focus-visible {
   border-radius: 8px;
   background: rgb(255 255 255 / 9%);
   box-shadow: 0 22px 65px rgb(0 0 0 / 18%);
-  backdrop-filter: blur(18px);
 }
 
 .timeline-event figure {
@@ -1143,7 +1085,6 @@ button:focus-visible {
   box-shadow: 0 14px 34px rgb(0 0 0 / 28%);
   cursor: pointer;
   transform: translateY(-50%);
-  backdrop-filter: blur(14px);
 }
 
 .carousel-arrow-left {
@@ -1507,14 +1448,6 @@ button:focus-visible {
     opacity: 0.78;
   }
 
-  .theme-magical .kuromi-sprite {
-    width: clamp(96px, 8vw, 142px);
-  }
-
-  .theme-magical .kuromi-sprite.is-walking {
-    width: clamp(72px, 6.2vw, 110px);
-  }
-
   .theme-magical .station-title {
     width: clamp(92px, 7.8vw, 132px);
   }
@@ -1596,14 +1529,6 @@ button:focus-visible {
 @media (max-width: 1179px) {
   .theme-magical .station-title.station-bed {
     left: 19% !important;
-  }
-
-  .theme-magical .kuromi-sprite.action-sleep.phase-acting {
-    left: 19% !important;
-  }
-
-  .theme-magical .kuromi-sprite.action-idle {
-    left: 46% !important;
   }
 }
 
@@ -1999,10 +1924,6 @@ button:focus-visible {
   .action-grid {
     grid-template-columns: 1fr;
   }
-
-  .theme-magical .kuromi-sprite.action-eat.phase-acting {
-    width: clamp(58px, 18vw, 82px);
-  }
 }
 
 @media (max-width: 560px) {
@@ -2066,14 +1987,6 @@ button:focus-visible {
     left: 17% !important;
   }
 
-  .theme-magical .kuromi-sprite.action-sleep.phase-acting {
-    left: 17% !important;
-  }
-
-  .theme-magical .kuromi-sprite.action-idle {
-    left: 44% !important;
-  }
-
   .stat-row {
     grid-template-columns: 84px 1fr 30px;
   }
@@ -2090,32 +2003,7 @@ button:focus-visible {
     opacity: 0.78;
   }
 
-  .theme-magical .kuromi-game .kuromi-sprite {
-    width: clamp(48px, 13vw, 70px) !important;
-  }
-
-  .theme-magical .kuromi-game .kuromi-sprite.is-walking {
-    width: clamp(38px, 10vw, 56px) !important;
-  }
-
-  .theme-magical .kuromi-game .kuromi-sprite.action-eat.phase-acting {
-    width: clamp(44px, 12vw, 64px) !important;
-  }
-
-  .theme-magical .kuromi-game .kuromi-sprite.action-bath.phase-acting {
-    width: clamp(52px, 14vw, 74px) !important;
-  }
-
-  .theme-magical .kuromi-game .kuromi-sprite.action-play.phase-acting,
-  .theme-magical .kuromi-game .kuromi-sprite.action-sleep.phase-acting {
-    width: clamp(50px, 13vw, 70px) !important;
-  }
-
   .theme-magical .kuromi-game .station-title.station-bed {
-    left: 22% !important;
-  }
-
-  .theme-magical .kuromi-game .kuromi-sprite.action-sleep.phase-acting {
     left: 22% !important;
   }
 

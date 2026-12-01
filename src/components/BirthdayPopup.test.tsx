@@ -24,12 +24,13 @@ describe("BirthdayPopup", () => {
   });
 
   it("reveals the photos and the song while the letter stays sealed", () => {
-    const markup = renderToStaticMarkup(<BirthdaySurprise onClose={() => undefined} />);
+    const markup = renderToStaticMarkup(<BirthdaySurprise round={0} isShown onClose={() => undefined} />);
 
     expect(markup).toContain(birthdayGift.title);
     expect(textOf(markup)).toContain("today is ur day, always happy");
     for (const src of photoSources) expect(markup).toContain(src);
     expect(markup).toContain(birthdayGift.song.youtubeId);
+    expect(markup).toContain("loop=1");
     expect(markup).toContain('aria-label="Buka surat"');
     expect(markup).not.toContain("birthday-paper");
   });
@@ -45,7 +46,7 @@ describe("BirthdayPopup", () => {
   it("mixes two fonts inside one sentence", () => {
     expect(parseMixedText("a *b* _c_")).toEqual([
       { text: "a ", style: "plain" },
-      { text: "b", style: "serif" },
+      { text: "b", style: "script" },
       { text: " ", style: "plain" },
       { text: "c", style: "pixel" },
     ]);

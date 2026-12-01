@@ -39,6 +39,28 @@
   background: transparent;
 }
 
+/* Closed but still in the page, so the song keeps playing. */
+.birthday-dialog.birthday-parked {
+  z-index: -1;
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+  animation: none;
+}
+
+/* Nothing keeps animating behind the page while the gift is closed. */
+.birthday-parked *,
+.birthday-stage[data-hidden="true"] * {
+  animation: none !important;
+}
+
+.birthday-stage[data-hidden="true"] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
 .birthday-dialog.birthday-grow {
   animation: birthday-grow 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -56,10 +78,10 @@
 
 /* Type */
 
-.birthday-serif {
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 1.28em;
-  font-style: italic;
+.birthday-script {
+  font-family: "Fleur De Leah", "Segoe Script", cursive;
+  margin-right: 0.16em;
+  font-size: 1.7em;
   font-weight: 400;
   line-height: 0;
 }
@@ -71,6 +93,11 @@
 }
 
 /* Wrapped gift */
+
+/* The second tap rocks the whole screen, not only the gift. */
+.birthday-wrapped[data-taps="2"] {
+  animation: birthday-quake 900ms ease-out;
+}
 
 .birthday-wrapped {
   display: grid;
@@ -90,20 +117,19 @@
 
 .birthday-tease,
 .birthday-mail-title {
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: clamp(2.2rem, 7vw, 3.8rem);
+  font-size: clamp(1.7rem, 5.4vw, 2.9rem);
   line-height: 1.15;
 }
 
-.birthday-tease .birthday-serif,
-.birthday-mail-title .birthday-serif {
-  font-size: 1.5em;
+.birthday-tease .birthday-script,
+.birthday-mail-title .birthday-script {
+  font-size: 2.5em;
   color: var(--pink);
 }
 
 .birthday-tease .birthday-pixel,
 .birthday-mail-title .birthday-pixel {
-  font-size: 0.82em;
+  font-size: 1em;
 }
 
 .birthday-hint {
@@ -157,16 +183,16 @@
 .birthday-gift-tap-1 {
   background-position-x: 14.2857%;
   animation:
-    birthday-shake 520ms ease-out,
-    birthday-wiggle 1.6s 700ms ease-in-out infinite;
+    birthday-shake 700ms ease-out,
+    birthday-tremble 520ms 900ms linear infinite;
 }
 
 .birthday-gift-tap-2 {
   background-position-x: 28.5714%;
   filter: drop-shadow(0 0 3px #f49ac2) drop-shadow(0 0 44px rgb(244 154 194 / 75%));
   animation:
-    birthday-jump 720ms ease-in-out,
-    birthday-shake 900ms 900ms linear infinite;
+    birthday-shake-hard 1000ms ease-out,
+    birthday-rumble 260ms 1000ms linear infinite;
 }
 
 .birthday-gift-tap-3 {
@@ -272,32 +298,29 @@
 
 .birthday-title-lop {
   margin-left: 0.22em;
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: clamp(3.6rem, 9vw, 6.4rem);
-  font-style: italic;
+  font-family: "Fleur De Leah", "Segoe Script", cursive;
+  font-size: clamp(5rem, 12vw, 8.6rem);
   color: var(--lavender);
 }
 
 .birthday-header h2 .birthday-title-baby {
   display: block;
-  margin: -0.08em 0 0 0.42em;
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: clamp(7.5rem, 20vw, 14rem);
-  font-style: italic;
-  line-height: 0.9;
-  letter-spacing: -0.03em;
+  margin: -0.14em 0 0 0.4em;
+  font-family: "Fleur De Leah", "Segoe Script", cursive;
+  font-size: clamp(10rem, 25vw, 18rem);
+  line-height: 0.92;
   color: var(--pink);
 }
 
 .birthday-subtitle {
-  margin: 1.2rem 0 0;
-  font-size: clamp(1.25rem, 3.4vw, 1.9rem);
+  margin: 1.6rem 0 0;
+  font-size: clamp(1.05rem, 3.4vw, 1.9rem);
   line-height: 1.5;
   animation: birthday-rise 500ms 350ms ease-out both;
 }
 
-.birthday-subtitle .birthday-serif:last-child {
-  font-size: 1.75em;
+.birthday-subtitle .birthday-script:last-child {
+  font-size: 2.2em;
   color: var(--pink);
 }
 
@@ -322,14 +345,31 @@
 .birthday-song figcaption,
 .birthday-photos figcaption {
   padding: 0.55rem 0 0.7rem;
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 1.2rem;
-  line-height: 1.3;
+  font-size: 1.05rem;
+  line-height: 1.6;
   text-align: center;
 }
 
 .birthday-song figcaption {
   color: var(--lavender);
+}
+
+.birthday-song button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  font-family: "Pixelify Sans", monospace;
+  color: var(--ink);
+  background: var(--lavender);
+  cursor: pointer;
+}
+
+.birthday-song button:hover {
+  background: var(--pink);
 }
 
 .birthday-photos {
@@ -493,8 +533,8 @@
   margin: 0 0 var(--line);
 }
 
-.birthday-paper-lines .birthday-serif {
-  font-size: 1.42em;
+.birthday-paper-lines .birthday-script {
+  font-size: 1.95em;
   color: #7d3fb0;
 }
 
@@ -519,9 +559,9 @@
   background: repeating-linear-gradient(#fbf7fd 0 calc(var(--line) * 2 - 2px), #c3aee6 calc(var(--line) * 2 - 2px) calc(var(--line) * 2)) 0 -5px;
 }
 
-.birthday-greeting .birthday-serif,
-.birthday-signature .birthday-serif {
-  font-size: clamp(3.2rem, 13cqw, 5rem);
+.birthday-greeting .birthday-script,
+.birthday-signature .birthday-script {
+  font-size: clamp(4rem, 16cqw, 6.2rem);
 }
 
 .birthday-greeting > span:last-child,
@@ -591,7 +631,7 @@
 .birthday-reopen .birthday-gift {
   width: 100%;
   transform-origin: 50% 90%;
-  filter: drop-shadow(0 0 1px rgb(244 154 194)) drop-shadow(0 0 8px rgb(244 154 194 / 60%));
+  filter: drop-shadow(0 0 2px rgb(244 154 194));
   animation: birthday-wiggle 3.2s 1s ease-in-out infinite;
 }
 
@@ -733,35 +773,204 @@
     transform: none;
   }
 
-  15%,
-  45%,
-  75% {
-    transform: translateX(-11px) rotate(-6deg);
+  10% {
+    transform: translate(-12.1px, -2.8px) rotate(-6.5deg);
   }
 
-  30%,
-  60%,
+  20% {
+    transform: translate(11.2px, 1.0px) rotate(6.0deg);
+  }
+
+  30% {
+    transform: translate(-10.3px, 0.9px) rotate(-5.5deg);
+  }
+
+  40% {
+    transform: translate(9.4px, -2.2px) rotate(5.0deg);
+  }
+
+  50% {
+    transform: translate(-8.5px, 0.8px) rotate(-4.5deg);
+  }
+
+  60% {
+    transform: translate(7.5px, 0.7px) rotate(4.1deg);
+  }
+
+  70% {
+    transform: translate(-6.6px, -1.5px) rotate(-3.6deg);
+  }
+
+  80% {
+    transform: translate(5.7px, 0.5px) rotate(3.1deg);
+  }
+
   90% {
-    transform: translateX(11px) rotate(6deg);
+    transform: translate(-4.8px, 0.4px) rotate(-2.6deg);
   }
 }
 
-@keyframes birthday-jump {
+@keyframes birthday-shake-hard {
   0%,
   100% {
     transform: none;
   }
 
-  18% {
-    transform: scale(1.16, 0.78);
+  7% {
+    transform: translate(-29.0px, -15.5px) rotate(-13.6deg);
   }
 
-  48% {
-    transform: translateY(-74px) scale(0.92, 1.12) rotate(6deg);
+  14% {
+    transform: translate(28.1px, 6.0px) rotate(13.1deg);
   }
 
-  78% {
-    transform: scale(1.12, 0.84);
+  21% {
+    transform: translate(-27.1px, 5.8px) rotate(-12.7deg);
+  }
+
+  29% {
+    transform: translate(26.1px, -13.9px) rotate(12.2deg);
+  }
+
+  36% {
+    transform: translate(-25.2px, 5.4px) rotate(-11.8deg);
+  }
+
+  43% {
+    transform: translate(24.2px, 5.2px) rotate(11.3deg);
+  }
+
+  50% {
+    transform: translate(-23.2px, -12.4px) rotate(-10.8deg);
+  }
+
+  57% {
+    transform: translate(22.3px, 4.8px) rotate(10.4deg);
+  }
+
+  64% {
+    transform: translate(-21.3px, 4.5px) rotate(-9.9deg);
+  }
+
+  71% {
+    transform: translate(20.4px, -10.9px) rotate(9.5deg);
+  }
+
+  79% {
+    transform: translate(-19.4px, 4.1px) rotate(-9.0deg);
+  }
+
+  86% {
+    transform: translate(18.4px, 3.9px) rotate(8.6deg);
+  }
+
+  93% {
+    transform: translate(-17.5px, -9.3px) rotate(-8.1deg);
+  }
+}
+
+@keyframes birthday-tremble {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  17% {
+    transform: translate(-3.0px, -1.0px) rotate(-1.6deg);
+  }
+
+  33% {
+    transform: translate(3.0px, 0.4px) rotate(1.6deg);
+  }
+
+  50% {
+    transform: translate(-3.0px, 0.4px) rotate(-1.6deg);
+  }
+
+  67% {
+    transform: translate(3.0px, -1.0px) rotate(1.6deg);
+  }
+
+  83% {
+    transform: translate(-3.0px, 0.4px) rotate(-1.6deg);
+  }
+}
+
+@keyframes birthday-rumble {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  17% {
+    transform: translate(-8.0px, -4.0px) rotate(-4.0deg);
+  }
+
+  33% {
+    transform: translate(8.0px, 1.6px) rotate(4.0deg);
+  }
+
+  50% {
+    transform: translate(-8.0px, 1.6px) rotate(-4.0deg);
+  }
+
+  67% {
+    transform: translate(8.0px, -4.0px) rotate(4.0deg);
+  }
+
+  83% {
+    transform: translate(-8.0px, 1.6px) rotate(-4.0deg);
+  }
+}
+
+@keyframes birthday-quake {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  8% {
+    transform: translate(-13.0px, -8.3px) rotate(-0.7deg);
+  }
+
+  17% {
+    transform: translate(11.9px, 3.1px) rotate(0.7deg);
+  }
+
+  25% {
+    transform: translate(-10.8px, 2.8px) rotate(-0.6deg);
+  }
+
+  33% {
+    transform: translate(9.8px, -6.3px) rotate(0.6deg);
+  }
+
+  42% {
+    transform: translate(-8.8px, 2.2px) rotate(-0.5deg);
+  }
+
+  50% {
+    transform: translate(7.7px, 2.0px) rotate(0.4deg);
+  }
+
+  58% {
+    transform: translate(-6.6px, -4.3px) rotate(-0.4deg);
+  }
+
+  67% {
+    transform: translate(5.6px, 1.4px) rotate(0.3deg);
+  }
+
+  75% {
+    transform: translate(-4.5px, 1.2px) rotate(-0.3deg);
+  }
+
+  83% {
+    transform: translate(3.5px, -2.2px) rotate(0.2deg);
+  }
+
+  92% {
+    transform: translate(-2.5px, 0.6px) rotate(-0.1deg);
   }
 }
 

@@ -10,7 +10,10 @@ import {
   GAME_STATS_STORAGE_KEY,
   gameStations,
   initialGameStats,
+  readSharedGameStats,
   readStoredGameStats,
+  sharedGameUrl,
+  withoutSharedStats,
   moodForStats,
   normalizeGameStats,
   resolveKuromiSprite,
@@ -158,6 +161,27 @@ describe("game stat helpers", () => {
 
     expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(decodeSharedGameStats(encoded)).toEqual(stats);
+  });
+
+  it("shares a link that opens on the game with the same Kuromi", () => {
+    const moods = [
+      { hunger: 8, energy: 60, cleanliness: 70, happiness: 50, experience: 0 },
+      { hunger: 70, energy: 10, cleanliness: 70, happiness: 50, experience: 0 },
+      { hunger: 70, energy: 60, cleanliness: 5, happiness: 50, experience: 0 },
+      { hunger: 70, energy: 60, cleanliness: 70, happiness: 3, experience: 0 },
+      { hunger: 90, energy: 90, cleanliness: 90, happiness: 90, experience: 0 },
+    ];
+    for (const stats of moods) {
+      const link = sharedGameUrl("https://example.com/theme/magical?x=1#gallery", stats);
+      const opened = stateFromStats(readSharedGameStats(link));
+
+      expect(link).toContain("#game");
+      expect(opened.stats).toEqual(stats);
+      expect(opened.mood).toBe(moodForStats(stats));
+      expect(resolveKuromiSprite(opened)).toBe(resolveKuromiSprite({ mood: moodForStats(stats), activeAction: null }));
+      expect(withoutSharedStats(link)).toBe("/theme/magical?x=1#game");
+    }
+    expect(readSharedGameStats("https://example.com/")).toBeNull();
   });
 
   it("ignores invalid shared stat payloads", () => {

@@ -49,7 +49,7 @@ export function HeroSection({ theme }: { theme: ThemeKey }) {
         </div>
       </div>
       <figure className="hero-photo-frame">
-        <img src={assetPaths.photos.hero} alt="Hilfia Qisthi Amalia in a black outfit" decoding="async" />
+        <img src={assetPaths.photos.hero} alt="Hilfia Qisthi Amalia in a green HMTL shirt" decoding="async" />
       </figure>
     </section>
   );

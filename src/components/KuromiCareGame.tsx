@@ -1,28 +1,32 @@
 import { Bath, Bed, Copy, Gamepad2, RotateCcw, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { assetPaths } from "../data/assets";
+import type { CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
+import { assetPaths, kuromiMoodSprites } from "../data/assets";
 import type { ThemeKey } from "../data/journey";
 import {
   applyFoodItem,
   applyStationAction,
   clearStoredGameStats,
   decayStats,
-  decodeSharedGameStats,
-  encodeSharedGameStats,
-  GAME_STATS_QUERY_PARAM,
   foodItems,
   gameStations,
   initialGameState,
   moodForStats,
+  moodLabels,
+  readSharedGameStats,
   readStoredGameStats,
   resolveKuromiSprite,
+  sharedGameUrl,
   stateFromStats,
+  withoutSharedStats,
   type FoodItemId,
   type GameStationActionId,
   type GameStationId,
   type GameStats,
   writeStoredGameStats,
 } from "../lib/game";
+import { spotFor, walkDirection, walkDuration, type Point } from "../lib/gameMotion";
+import "./kuromi-game.css";
 
 const actionIcon = {
   sleep: Bed,
@@ -37,162 +41,189 @@ const statLabels: { key: keyof Omit<GameStats, "experience">; label: string }[] 
   { key: "happiness", label: "Happiness" },
 ];
 
-const stationByAction = {
-  sleep: "bed",
-  bath: "bath",
-  play: "toy",
-} satisfies Record<GameStationActionId, GameStationId>;
+// Every pose stays in the page, so switching never waits for a download.
+const poses = [
+  ...new Set([
+    ...Object.values(kuromiMoodSprites),
+    assetPaths.game.kuromiRunLeft,
+    assetPaths.game.kuromiRunRight,
+  ]),
+];
 
-function getInitialGameState() {
-  if (typeof window === "undefined") return initialGameState;
+const actMs = 1_350;
+const restMs = 1_250;
+const decayMs = 30_000;
+const compactQuery = "(max-width: 1179px)";
 
-  const url = new URL(window.location.href);
-  const sharedStats = url.searchParams.get(GAME_STATS_QUERY_PARAM);
+type Walk = { to: Point; ms: number; facing: "left" | "right" | null };
 
-  if (sharedStats) {
-    const decodedStats = decodeSharedGameStats(sharedStats);
-    url.searchParams.delete(GAME_STATS_QUERY_PARAM);
-    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+function getInitialGame() {
+  const shared = readSharedGameStats(window.location.href);
+  if (shared) return { state: stateFromStats(shared), isShared: true };
 
-    if (decodedStats) {
-      const sharedState = stateFromStats(decodedStats);
-      writeStoredGameStats(window.localStorage, sharedState.stats);
-      return sharedState;
-    }
-  }
-
-  const storedStats = readStoredGameStats(window.localStorage);
-  return storedStats ? stateFromStats(storedStats) : initialGameState;
+  const stored = readStoredGameStats(window.localStorage);
+  return { state: stored ? stateFromStats(stored) : initialGameState, isShared: false };
 }
 
 export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
-  const [state, setState] = useState(getInitialGameState);
-  const [motionPhase, setMotionPhase] = useState<"idle" | "walking" | "acting">("idle");
-  const [walkDirection, setWalkDirection] = useState<"left" | "right">("right");
-  const [shareStatus, setShareStatus] = useState("Share");
-  const actionTimers = useRef<number[]>([]);
-  const spritePosition = useMemo(
-    () => gameStations.find((station) => station.id === state.activeStation)?.spritePosition ?? { x: 50, y: 54 },
-    [state.activeStation],
-  );
-  const currentSprite =
-    motionPhase === "walking"
-      ? walkDirection === "right"
-        ? assetPaths.game.kuromiRunRight
-        : assetPaths.game.kuromiRunLeft
-      : resolveKuromiSprite(state);
+  const [initial] = useState(getInitialGame);
+  const [state, setState] = useState(initial.state);
+  // A shared Kuromi stays exactly as it was sent until the visitor starts caring for it.
+  const [isShared, setIsShared] = useState(initial.isShared);
+  const [phase, setPhase] = useState<"idle" | "walking" | "acting">("idle");
+  const [walk, setWalk] = useState<Walk>(() => ({ to: spotFor("home", isCompactScreen()), ms: 0, facing: null }));
+  const [target, setTarget] = useState<GameStationId | "home">("home");
+  const [feeding, setFeeding] = useState<string | null>(null);
+  const [shareStatus, setShareStatus] = useState("Salin link");
+  const stageRef = useRef<HTMLDivElement>(null);
+  const walkerRef = useRef<HTMLDivElement>(null);
+  // Each new action gets a number; an older action stops as soon as it is no longer the latest.
+  const runRef = useRef(0);
 
   useEffect(() => {
+    if (isShared) return;
     const intervalId = window.setInterval(() => {
       setState((current) => {
         const stats = decayStats(current.stats);
-        return { ...current, stats, mood: moodForStats(stats), activeAction: null, activeStation: null };
+        return { ...current, stats, mood: moodForStats(stats) };
       });
-    }, 30_000);
-
-    return () => {
-      window.clearInterval(intervalId);
-      actionTimers.current.forEach((timerId) => window.clearTimeout(timerId));
-    };
-  }, []);
+    }, decayMs);
+    return () => window.clearInterval(intervalId);
+  }, [isShared]);
 
   useEffect(() => {
-    writeStoredGameStats(window.localStorage, state.stats);
-  }, [state.stats]);
+    if (!isShared) writeStoredGameStats(window.localStorage, state.stats);
+  }, [isShared, state.stats]);
 
-  function clearActionTimers() {
-    actionTimers.current.forEach((timerId) => window.clearTimeout(timerId));
-    actionTimers.current = [];
+  useEffect(() => {
+    const query = window.matchMedia(compactQuery);
+    const onChange = () => setWalk({ to: spotFor(target, query.matches), ms: 0, facing: null });
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, [target]);
+
+  useEffect(
+    () => () => {
+      runRef.current += 1;
+    },
+    [],
+  );
+
+  /** Where Kuromi is on screen right now, even halfway through a walk. */
+  function currentPoint(): Point {
+    const stage = stageRef.current;
+    const walker = walkerRef.current;
+    if (!stage || !walker || !stage.clientWidth || !stage.clientHeight) return walk.to;
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(walker).transform);
+    return { x: (matrix.m41 / stage.clientWidth) * 100, y: (matrix.m42 / stage.clientHeight) * 100 };
   }
 
-  function queueActionTimers(applyAction: () => void, returnDirection: "left" | "right" | null, walkMs = 1_350) {
-    clearActionTimers();
-    const actTimer = window.setTimeout(() => setMotionPhase("acting"), walkMs);
-    const applyTimer = window.setTimeout(applyAction, walkMs + 1_350);
-    const returnTimer = window.setTimeout(() => {
-      if (!returnDirection) return;
-      setWalkDirection(returnDirection);
-      setMotionPhase("walking");
-      setState((current) => ({
-        ...current,
-        activeStation: null,
-      }));
-    }, walkMs + 2_600);
-    const clearTimer = window.setTimeout(() => {
-      setState((current) => ({
-        ...current,
-        activeAction: null,
-        activeStation: null,
-        mood: moodForStats(current.stats),
-      }));
-      setMotionPhase("idle");
-    }, walkMs + (returnDirection ? 3_950 : 2_900));
-    actionTimers.current = [actTimer, applyTimer, returnTimer, clearTimer];
+  async function walkTo(destination: GameStationId | "home") {
+    const from = currentPoint();
+    const to = spotFor(destination, isCompactScreen());
+    const ms = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : walkDuration(from, to);
+    setTarget(destination);
+    setWalk({ to, ms, facing: walkDirection(from, to) });
+    if (ms === 0) return;
+    setPhase("walking");
+    await wait(ms);
   }
 
-  function handleStation(stationId: GameStationId) {
+  function keepSharedKuromi() {
+    if (!isShared) return;
+    setIsShared(false);
+    window.history.replaceState({}, "", withoutSharedStats(window.location.href));
+  }
+
+  async function handleStation(stationId: GameStationId) {
     const station = gameStations.find((item) => item.id === stationId);
     if (!station) return;
 
-    setWalkDirection(station.spritePosition.x >= 50 ? "right" : "left");
-    setMotionPhase("walking");
-    setState((current) => ({
-      ...current,
-      activeAction: station.action,
-      activeStation: stationId,
-    }));
-    queueActionTimers(() => {
-      setState((current) => applyStationAction(current, stationId));
-    }, station.spritePosition.x >= 50 ? "left" : "right", 1_650);
+    keepSharedKuromi();
+    const run = ++runRef.current;
+    setFeeding(null);
+    setState((current) => ({ ...current, activeAction: station.action, activeStation: stationId }));
+
+    await walkTo(stationId);
+    if (runRef.current !== run) return;
+    setPhase("acting");
+
+    await wait(actMs);
+    if (runRef.current !== run) return;
+    setState((current) => applyStationAction(current, stationId));
+
+    await wait(restMs);
+    if (runRef.current !== run) return;
+    setState((current) => ({ ...current, activeAction: null, activeStation: null, mood: moodForStats(current.stats) }));
+    await walkTo("home");
+    if (runRef.current === run) setPhase("idle");
   }
 
-  function handleFood(foodId: FoodItemId) {
-    setMotionPhase("acting");
-    setState((current) => ({
-      ...current,
-      activeAction: "eat",
-      activeStation: null,
-    }));
-    queueActionTimers(() => {
-      setState((current) => applyFoodItem(current, foodId));
-    }, null, 0);
-  }
+  async function handleFood(foodId: FoodItemId) {
+    const food = foodItems.find((item) => item.id === foodId);
+    if (!food) return;
 
-  function handleAction(actionId: GameStationActionId) {
-    handleStation(stationByAction[actionId]);
+    keepSharedKuromi();
+    const run = ++runRef.current;
+    setFeeding(null);
+    setState((current) => ({ ...current, activeAction: "eat", activeStation: null }));
+
+    await walkTo("home");
+    if (runRef.current !== run) return;
+    setPhase("acting");
+    setFeeding(food.asset);
+
+    await wait(actMs);
+    if (runRef.current !== run) return;
+    setFeeding(null);
+    setState((current) => applyFoodItem(current, foodId));
+
+    await wait(restMs / 2);
+    if (runRef.current !== run) return;
+    setState((current) => ({ ...current, activeAction: null, mood: moodForStats(current.stats) }));
+    setPhase("idle");
   }
 
   async function handleShare() {
-    const url = new URL(window.location.href);
-    url.searchParams.set(GAME_STATS_QUERY_PARAM, encodeSharedGameStats(state.stats));
-
     try {
-      await navigator.clipboard.writeText(url.toString());
-      setShareStatus("Copied");
-      window.setTimeout(() => setShareStatus("Share"), 1_800);
+      await navigator.clipboard.writeText(sharedGameUrl(window.location.href, state.stats));
+      setShareStatus("Tersalin");
     } catch {
-      setShareStatus("Copy failed");
-      window.setTimeout(() => setShareStatus("Share"), 1_800);
+      setShareStatus("Gagal salin");
     }
+    window.setTimeout(() => setShareStatus("Salin link"), 1_800);
   }
 
   function handleReset() {
-    clearActionTimers();
+    keepSharedKuromi();
+    const run = ++runRef.current;
     clearStoredGameStats(window.localStorage);
-    setMotionPhase("idle");
-    setWalkDirection("right");
+    setFeeding(null);
     setState(initialGameState);
+    void walkTo("home").then(() => {
+      if (runRef.current === run) setPhase("idle");
+    });
   }
+
+  const pose =
+    phase === "walking"
+      ? walk.facing === "left"
+        ? assetPaths.game.kuromiRunLeft
+        : assetPaths.game.kuromiRunRight
+      : phase === "acting"
+        ? resolveKuromiSprite(state)
+        : resolveKuromiSprite({ mood: state.mood, activeAction: null });
+  const motion = phase === "acting" ? (state.activeAction ?? "idle") : phase;
 
   return (
     <div className={`kuromi-game kuromi-game-${theme}`}>
       <div className="game-heading">
         <span>Kuromi Care</span>
         <div className="game-heading-actions">
-          <strong>{state.mood}</strong>
-          <button className="game-utility-button" type="button" onClick={handleShare} aria-label="Copy game stats share link">
+          <strong lang="id">{moodLabels[state.mood]}</strong>
+          <button className="game-utility-button" type="button" onClick={handleShare} aria-label="Salin link kondisi Kuromi">
             <Copy aria-hidden="true" size={16} />
-            <span>{shareStatus}</span>
+            <span aria-live="polite">{shareStatus}</span>
           </button>
           <button className="game-utility-button icon-only" type="button" onClick={handleReset} aria-label="Reset saved game stats">
             <RotateCcw aria-hidden="true" size={16} />
@@ -200,14 +231,46 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
         </div>
       </div>
 
-      <div className="game-stage" aria-label="Kuromi room game area">
-        <img className="room-art" src={assetPaths.game.room} alt="" aria-hidden="true" />
-        <img
-          className={`kuromi-sprite mood-${state.mood} phase-${motionPhase} action-${state.activeAction ?? "idle"} ${state.activeAction ? "is-moving" : ""} ${motionPhase === "walking" ? "is-walking" : ""} ${state.activeAction === "bath" && motionPhase === "acting" ? "is-bathing" : ""}`}
-          src={currentSprite}
-          alt={`Kuromi is ${state.mood}`}
-          style={{ left: `${spritePosition.x}%`, bottom: `${100 - spritePosition.y}%` }}
-        />
+      {isShared && (
+        <div className="game-shared" lang="id">
+          <p>
+            Ini Kuromi yang dibagikan ke kamu. Dia lagi <strong>{moodLabels[state.mood]}</strong>.
+          </p>
+          <button type="button" onClick={keepSharedKuromi}>
+            Rawat Kuromi ini
+          </button>
+        </div>
+      )}
+
+      <div className="game-stage" aria-label="Kuromi room game area" ref={stageRef}>
+        <img className="room-art" src={assetPaths.game.room} loading="lazy" alt="" aria-hidden="true" />
+        <div
+          className="kuromi-walker"
+          ref={walkerRef}
+          role="img"
+          aria-label={`Kuromi is ${state.mood}`}
+          style={{ transform: `translate(${walk.to.x}%, ${walk.to.y}%)`, "--walk-ms": `${walk.ms}ms` } as CSSProperties}
+        >
+          <span className="kuromi-shadow" />
+          <div className="kuromi-body" data-motion={motion}>
+            {poses.map((src) => (
+              <img className="kuromi-pose" key={src} src={src} data-active={src === pose} alt="" loading="lazy" />
+            ))}
+          </div>
+          {feeding && <img className="kuromi-extra" src={feeding} alt="" />}
+          {motion === "sleep" && (
+            <>
+              <span className="kuromi-float">z</span>
+              <span className="kuromi-float">Z</span>
+            </>
+          )}
+          {motion === "play" && (
+            <>
+              <span className="kuromi-float">♥</span>
+              <span className="kuromi-float">♥</span>
+            </>
+          )}
+        </div>
         {gameStations.map((station) => (
           <button
             className={`station-title station-${station.id} ${state.activeStation === station.id ? "active" : ""}`}
@@ -216,7 +279,7 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
             onClick={() => handleStation(station.id)}
             style={{ left: `${station.position.x}%`, top: `${station.position.y}%` }}
           >
-            <img src={station.titleAsset} alt={station.label} />
+            <img src={station.titleAsset} alt={station.label} loading="lazy" />
           </button>
         ))}
       </div>
@@ -224,7 +287,7 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
       <div className="food-shelf" aria-label="Food item choices">
         {foodItems.map((food) => (
           <button key={food.id} type="button" onClick={() => handleFood(food.id)}>
-            <img src={food.asset} alt="" />
+            <img src={food.asset} alt="" loading="lazy" />
             <span>{food.label}</span>
           </button>
         ))}
@@ -235,7 +298,7 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
           <div className="stat-row" key={stat.key}>
             <span>{stat.label}</span>
             <div className="stat-track" aria-hidden="true">
-              <span style={{ width: `${state.stats[stat.key]}%` }} />
+              <span style={{ transform: `scaleX(${state.stats[stat.key] / 100})` }} />
             </div>
             <strong>{state.stats[stat.key]}</strong>
           </div>
@@ -250,7 +313,7 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
               className={state.activeStation === station.id ? "active" : ""}
               key={station.id}
               type="button"
-              onClick={() => handleAction(station.action)}
+              onClick={() => handleStation(station.id)}
             >
               <Icon aria-hidden="true" size={18} />
               <span>{station.label}</span>
@@ -260,4 +323,12 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
       </div>
     </div>
   );
+}
+
+function isCompactScreen() {
+  return window.matchMedia(compactQuery).matches;
+}
+
+function wait(ms: number) {
+  return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 }
