@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -26,6 +26,13 @@ describe("BirthdayPopup", () => {
   it("uses files that exist in public", () => {
     for (const src of [birthdayGift.sprite, ...birthdayGift.photos.map((photo) => photo.src)]) {
       expect(existsSync(join(process.cwd(), "public", src)), src).toBe(true);
+    }
+  });
+
+  it("preloads every popup image ahead of the page", () => {
+    const html = readFileSync(join(process.cwd(), "index.html"), "utf8");
+    for (const src of [birthdayGift.sprite, ...birthdayGift.photos.map((photo) => photo.src)]) {
+      expect(html).toContain(`href="${src}"`);
     }
   });
 });

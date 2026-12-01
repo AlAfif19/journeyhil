@@ -10,6 +10,8 @@ const heartCount = 16;
 // Match the birthday-unwrap and birthday-fade-out durations in birthday.css.
 const unwrapMs = 1600;
 const fadeOutMs = 350;
+// On a slow connection, open anyway after this long.
+const photoWaitMs = 8000;
 
 export function BirthdayPopup() {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -23,8 +25,6 @@ export function BirthdayPopup() {
       dialog.showModal();
       dialog.focus();
     }
-    // Load the photos while the gift is still closed so they are ready when it opens.
-    for (const photo of birthdayGift.photos) new Image().src = photo.src;
   }, []);
 
   useEffect(() => {
@@ -37,8 +37,21 @@ export function BirthdayPopup() {
   // Timers rather than animationend, so a throttled or skipped animation can never leave the popup stuck.
   useEffect(() => {
     if (phase !== "opening") return;
-    const timeoutId = window.setTimeout(() => setPhase("open"), unwrapMs);
-    return () => window.clearTimeout(timeoutId);
+    let isCurrent = true;
+    const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+    const photosReady = Promise.allSettled(
+      birthdayGift.photos.map((photo) => {
+        const image = new Image();
+        image.src = photo.src;
+        return image.decode();
+      }),
+    );
+    void Promise.all([wait(unwrapMs), Promise.race([photosReady, wait(photoWaitMs)])]).then(() => {
+      if (isCurrent) setPhase("open");
+    });
+    return () => {
+      isCurrent = false;
+    };
   }, [phase]);
 
   useEffect(() => {

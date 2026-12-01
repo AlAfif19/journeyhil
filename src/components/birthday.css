@@ -80,7 +80,7 @@
   display: block;
   width: min(78vw, 340px);
   aspect-ratio: 1;
-  background: url("/assets/birthday/gift-sprite.png") 0 0 / 800% 100% no-repeat;
+  background: url("/assets/birthday/gift-sprite.webp") 0 0 / 800% 100% no-repeat;
   image-rendering: pixelated;
   filter: drop-shadow(0 0 2px rgb(244 154 194 / 90%)) drop-shadow(0 0 26px rgb(244 154 194 / 45%));
 }

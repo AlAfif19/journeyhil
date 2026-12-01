@@ -1,26 +1,26 @@
 export const birthdayGift = {
-  sprite: "/assets/birthday/gift-sprite.png",
+  sprite: "/assets/birthday/gift-sprite.webp",
   photos: [
     {
-      src: "/assets/birthday/kemeja-hijau.jpg",
+      src: "/assets/birthday/kemeja-hijau.webp",
       alt: "Hilfia selfie memakai kemeja hijau dan kerudung hitam",
       caption: "si kemeja hijau",
       position: "52% 50%",
     },
     {
-      src: "/assets/birthday/jas-lab.jpg",
+      src: "/assets/birthday/jas-lab.webp",
       alt: "Hilfia selfie memakai jas lab",
       caption: "anak lab",
       position: "50% 12%",
     },
     {
-      src: "/assets/birthday/dekat-kamera.jpg",
+      src: "/assets/birthday/dekat-kamera.webp",
       alt: "Hilfia manyun sangat dekat dengan kamera",
       caption: "kedeketan ih",
       position: "50% 30%",
     },
     {
-      src: "/assets/birthday/turun-lapangan.jpg",
+      src: "/assets/birthday/turun-lapangan.webp",
       alt: "Hilfia selfie saat kegiatan di lapangan",
       caption: "turun lapangan",
       position: "50% 25%",
