@@ -20,6 +20,17 @@ export function ThemeShell({ theme, children }: { theme: ThemeKey; children: Rea
     }
   }, [trackIndex]);
 
+  useEffect(() => {
+    // The birthday popup plays its own song, so never let both play at once.
+    function pauseForBirthday() {
+      audioRef.current?.pause();
+      setIsPlaying(false);
+    }
+
+    window.addEventListener("birthday:music", pauseForBirthday);
+    return () => window.removeEventListener("birthday:music", pauseForBirthday);
+  }, []);
+
   function togglePlayback() {
     const audio = audioRef.current;
     if (!audio) return;

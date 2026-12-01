@@ -43,7 +43,7 @@ export const timelineItems: TimelineItem[] = [
     detail: "Awal cerita Hilfia, fase kecil yang jadi pembuka perjalanan.",
     image: assetPaths.photos.bocil,
   },
-  { phase: "Phase 2", title: "Bandung", detail: "06 Desember 2023", image: "/assets/library/profile/pap-hilfia-kepagn-2.jpg" },
+  { phase: "Phase 2", title: "Bandung", detail: "06 Desember 2003", image: "/assets/library/profile/pap-hilfia-kepagn-2.jpg" },
   {
     phase: "Phase 3",
     title: "SMK Negeri 13 Bandung",

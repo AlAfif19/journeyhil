@@ -3,6 +3,17 @@
   overflow: hidden;
 }
 
+/* Centre of the small gift icon the popup shrinks into and grows out of. */
+:root {
+  --birthday-icon: 46px calc(100% - 46px);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --birthday-icon: 46px calc(100% - 122px);
+  }
+}
+
 .birthday-dialog {
   position: fixed;
   inset: 0;
@@ -28,33 +39,77 @@
   background: transparent;
 }
 
-.birthday-dialog.birthday-leaving {
-  animation: birthday-fade-out 350ms ease-in forwards;
+.birthday-dialog.birthday-grow {
+  animation: birthday-grow 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
+
+.birthday-dialog.birthday-leaving {
+  pointer-events: none;
+  animation: birthday-shrink 750ms cubic-bezier(0.6, 0, 0.5, 1) forwards;
+}
+
+.birthday-leaving .birthday-surprise,
+.birthday-leaving .birthday-wrapped {
+  transform-origin: 0 100%;
+  animation: birthday-sink 700ms ease-in forwards;
+}
+
+/* Type */
+
+.birthday-serif {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.28em;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0;
+}
+
+.birthday-pixel {
+  font-family: "Pixelify Sans", monospace;
+  font-variant-ligatures: none;
+  line-height: 0;
+}
+
+/* Wrapped gift */
 
 .birthday-wrapped {
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 1.1rem;
+  gap: 1rem;
   min-height: 100%;
   padding: 2rem 1rem;
   text-align: center;
 }
 
 .birthday-tease,
-.birthday-hint {
+.birthday-hint,
+.birthday-mail-title {
   margin: 0;
-  font-family: "Pixelify Sans", monospace;
 }
 
-.birthday-tease {
-  font-size: clamp(1.9rem, 6vw, 3rem);
-  font-weight: 600;
+.birthday-tease,
+.birthday-mail-title {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(2.2rem, 7vw, 3.8rem);
+  line-height: 1.15;
+}
+
+.birthday-tease .birthday-serif,
+.birthday-mail-title .birthday-serif {
+  font-size: 1.5em;
+  color: var(--pink);
+}
+
+.birthday-tease .birthday-pixel,
+.birthday-mail-title .birthday-pixel {
+  font-size: 0.82em;
 }
 
 .birthday-hint {
-  font-size: 1.25rem;
+  min-height: 2rem;
+  font-family: "Pixelify Sans", monospace;
+  font-size: 1.2rem;
   color: var(--lavender);
   transition: opacity 200ms;
 }
@@ -63,7 +118,9 @@
   opacity: 0;
 }
 
-.birthday-gift-button {
+.birthday-gift-button,
+.birthday-envelope-button {
+  position: relative;
   padding: 0;
   border: 0;
   border-radius: 24px;
@@ -71,7 +128,8 @@
   cursor: pointer;
 }
 
-.birthday-gift-button:disabled {
+.birthday-gift-button:disabled,
+.birthday-envelope-button:disabled {
   cursor: default;
 }
 
@@ -85,71 +143,212 @@
   filter: drop-shadow(0 0 2px rgb(244 154 194 / 90%)) drop-shadow(0 0 26px rgb(244 154 194 / 45%));
 }
 
-.birthday-gift-idle {
+.birthday-gift-tap-0,
+.birthday-gift-tap-1,
+.birthday-gift-tap-2,
+.birthday-gift-tap-3 {
   transform-origin: 50% 90%;
+}
+
+.birthday-gift-tap-0 {
   animation: birthday-wiggle 2.2s ease-in-out infinite;
 }
 
-.birthday-gift-button:hover .birthday-gift-idle {
-  animation-duration: 1s;
+.birthday-gift-tap-1 {
+  background-position-x: 14.2857%;
+  animation:
+    birthday-shake 520ms ease-out,
+    birthday-wiggle 1.6s 700ms ease-in-out infinite;
 }
 
-.birthday-gift-opening {
-  animation: birthday-unwrap 1.5s steps(7) forwards;
+.birthday-gift-tap-2 {
+  background-position-x: 28.5714%;
+  filter: drop-shadow(0 0 3px #f49ac2) drop-shadow(0 0 44px rgb(244 154 194 / 75%));
+  animation:
+    birthday-jump 720ms ease-in-out,
+    birthday-shake 900ms 900ms linear infinite;
 }
 
-.birthday-gift-opened {
-  width: 150px;
-  background-position: 100% 0;
-  animation: birthday-settle 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.birthday-gift-tap-3 {
+  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 70px rgb(244 154 194 / 95%));
+  animation:
+    birthday-swell 700ms ease-in-out,
+    birthday-unwrap 900ms 350ms steps(4) both;
+}
+
+.birthday-sparks {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  pointer-events: none;
+}
+
+.birthday-sparks svg {
+  position: absolute;
+  width: 20px;
+  margin: -9px 0 0 -10px;
+  color: var(--pink);
+  opacity: 0;
+  animation: birthday-spark 750ms ease-out;
+}
+
+.birthday-sparks svg:nth-child(3n) {
+  color: var(--lavender);
+}
+
+.birthday-sparks svg:nth-child(3n + 1) {
+  width: 13px;
+  color: var(--white);
+}
+
+.birthday-tap-count {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.birthday-tap-count svg {
+  width: 28px;
+  color: rgb(255 255 255 / 22%);
+  transition: color 200ms;
+}
+
+.birthday-tap-count .birthday-tap-done {
+  color: var(--pink);
+  animation: birthday-beat 420ms ease-out;
+}
+
+/* Opened surprise */
+
+.birthday-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .birthday-surprise {
   position: relative;
   display: grid;
-  align-content: center;
   justify-items: center;
-  width: min(1080px, 100%);
-  min-height: 100%;
+  width: min(1120px, 100%);
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 3rem;
+  padding: 1.5rem 1.5rem 4rem;
 }
 
-.birthday-surprise h2 {
-  margin: 0.4rem 0 0;
-  font-family: "Pixelify Sans", monospace;
-  font-size: clamp(2.6rem, 9vw, 5rem);
-  font-weight: 700;
+.birthday-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2rem;
+  width: 100%;
+  padding-right: 2rem;
+}
+
+.birthday-gift-opened {
+  width: 130px;
+  background-position: 100% 0;
+  animation: birthday-settle 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.birthday-header h2 {
+  margin: 0;
+  font-weight: 400;
   line-height: 1;
-  text-align: center;
-  color: var(--pink);
-  text-shadow: 0 4px 0 #1b122c;
   animation: birthday-rise 500ms 250ms ease-out both;
 }
 
-.birthday-subtitle {
-  margin: 0.7rem 0 0;
+.birthday-header h2 span {
+  display: inline-block;
+}
+
+.birthday-title-hbd {
   font-family: "Pixelify Sans", monospace;
-  font-size: clamp(1.15rem, 4vw, 1.6rem);
-  text-align: center;
+  font-size: clamp(2.8rem, 7vw, 5rem);
+  font-weight: 700;
+  text-shadow: 0 4px 0 #1b122c;
+}
+
+.birthday-title-lop {
+  margin-left: 0.22em;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(3.6rem, 9vw, 6.4rem);
+  font-style: italic;
+  color: var(--lavender);
+}
+
+.birthday-header h2 .birthday-title-baby {
+  display: block;
+  margin: -0.08em 0 0 0.42em;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(7.5rem, 20vw, 14rem);
+  font-style: italic;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--pink);
+}
+
+.birthday-subtitle {
+  margin: 1.2rem 0 0;
+  font-size: clamp(1.25rem, 3.4vw, 1.9rem);
+  line-height: 1.5;
   animation: birthday-rise 500ms 350ms ease-out both;
+}
+
+.birthday-subtitle .birthday-serif:last-child {
+  font-size: 1.75em;
+  color: var(--pink);
+}
+
+.birthday-song {
+  width: 360px;
+  margin: 0;
+  padding: 10px 10px 0;
+  rotate: 3deg;
+  border-radius: 4px;
+  background: var(--ink);
+  box-shadow: 0 16px 36px rgb(0 0 0 / 40%);
+  animation: birthday-rise 600ms 500ms ease-out both;
+}
+
+.birthday-song iframe {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border: 0;
+}
+
+.birthday-song figcaption,
+.birthday-photos figcaption {
+  padding: 0.55rem 0 0.7rem;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.2rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.birthday-song figcaption {
+  color: var(--lavender);
 }
 
 .birthday-photos {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.1rem;
+  grid-template-columns: 1.15fr 0.95fr 1.1fr 0.95fr;
+  align-items: center;
+  gap: 1.2rem;
   width: 100%;
-  margin: 2rem 0;
+  margin: 2.5rem 0;
 }
 
 .birthday-photos figure {
+  min-width: 0;
   margin: 0;
   padding: 10px 10px 0;
+  rotate: var(--tilt);
   border-radius: 4px;
   background: var(--paper);
   box-shadow: 0 16px 36px rgb(0 0 0 / 40%);
-  rotate: var(--tilt);
   animation: birthday-pop 800ms var(--wait) cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
 
@@ -163,6 +362,8 @@
   --tilt: 2.5deg;
   --from-x: 50%;
   --wait: 600ms;
+
+  margin-top: 3rem;
 }
 
 .birthday-photos figure:nth-child(3) {
@@ -175,44 +376,173 @@
   --tilt: 4deg;
   --from-x: -150%;
   --wait: 900ms;
+
+  margin-top: 3rem;
 }
 
 .birthday-photos img {
   width: 100%;
   aspect-ratio: 3 / 4;
   object-fit: cover;
+  background: var(--lavender);
 }
 
 .birthday-photos figcaption {
-  padding: 0.5rem 0 0.6rem;
-  font-family: "Pixelify Sans", monospace;
-  font-size: 1.05rem;
-  text-align: center;
   color: var(--ink);
 }
 
-.birthday-letter {
-  max-width: 60ch;
-  font-size: 1.1rem;
-  line-height: 1.65;
+/* Envelope and letter */
+
+.birthday-mail {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  margin-top: 1rem;
   text-align: center;
-  text-wrap: pretty;
-  animation: birthday-rise 700ms 1300ms ease-out both;
 }
 
-.birthday-letter p {
-  margin: 0 0 0.9rem;
+/* Eight frames side by side, taken from the original envelope GIF. */
+.birthday-envelope {
+  display: block;
+  width: min(70vw, 300px);
+  aspect-ratio: 356 / 337;
+  background: url("/assets/birthday/envelope-sprite.webp") 0 0 / 800% 100% no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 2px rgb(244 154 194 / 90%)) drop-shadow(0 0 22px rgb(244 154 194 / 40%));
 }
 
-.birthday-letter .birthday-signature {
-  margin: 1.4rem 0;
-  font-family: "Pixelify Sans", monospace;
-  font-size: 1.45rem;
-  color: var(--pink);
+.birthday-envelope-sealed {
+  transform-origin: 50% 80%;
+  animation: birthday-wiggle 2.6s ease-in-out infinite;
+}
+
+.birthday-envelope-opening {
+  animation: birthday-envelope-open 1.6s steps(7) both;
+}
+
+.birthday-envelope-open {
+  background-position: 100% 0;
+}
+
+.birthday-letter-anchor {
+  position: relative;
+  width: min(680px, 100%);
+  margin-top: 0.5rem;
+  outline: none;
+  scroll-margin-top: 12px;
+  container-type: inline-size;
+}
+
+.birthday-paper {
+  --line: 42px;
+
+  color: #35204f;
+  text-align: left;
+  filter: drop-shadow(0 18px 34px rgb(0 0 0 / 45%));
+  transform-origin: 50% 0;
+  animation: birthday-letter-out 1100ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.birthday-paper-top {
+  aspect-ratio: 1055 / 345;
+  background: url("/assets/birthday/paper-top.webp") 0 0 / 100% 100% no-repeat;
+}
+
+.birthday-paper-body {
+  position: relative;
+  margin: -1px 0;
+  padding: 0 11.8cqw;
+  background: url("/assets/birthday/paper-mid.webp") 0 0 / 100% 32px repeat-y;
+}
+
+.birthday-paper-bottom {
+  aspect-ratio: 1055 / 196;
+  background: url("/assets/birthday/paper-bottom.webp") 0 0 / 100% 100% no-repeat;
+}
+
+.birthday-paper-bow,
+.birthday-paper-skull {
+  position: absolute;
+  background-size: 100% 100%;
+}
+
+.birthday-paper-bow {
+  top: 56%;
+  left: 0;
+  width: calc(100% * 120 / 1055);
+  aspect-ratio: 120 / 117;
+  background-image: url("/assets/birthday/paper-bow.webp");
+}
+
+.birthday-paper-skull {
+  top: 72%;
+  right: 0;
+  width: calc(100% * 105 / 1055);
+  aspect-ratio: 105 / 100;
+  background-image: url("/assets/birthday/paper-skull.webp");
+}
+
+.birthday-paper-lines {
+  position: relative;
+  font-size: 1.22rem;
+  line-height: var(--line);
+  background: repeating-linear-gradient(transparent 0 calc(var(--line) - 2px), #c3aee6 calc(var(--line) - 2px) var(--line)) 0 -5px;
+}
+
+.birthday-paper-lines p {
+  margin: 0 0 var(--line);
+}
+
+.birthday-paper-lines .birthday-serif {
+  font-size: 1.42em;
+  color: #7d3fb0;
+}
+
+.birthday-paper-lines .birthday-pixel {
+  font-size: 1.1em;
+  color: #c93a82;
+}
+
+.birthday-paper-lines .birthday-greeting,
+.birthday-paper-lines .birthday-signature {
+  line-height: calc(var(--line) * 2);
+}
+
+.birthday-greeting > span,
+.birthday-signature > span {
+  display: block;
+}
+
+/* Big writing takes two rows, so hide the ruled line that would cut through it. */
+.birthday-greeting > span:first-child,
+.birthday-signature > span:first-child {
+  background: repeating-linear-gradient(#fbf7fd 0 calc(var(--line) * 2 - 2px), #c3aee6 calc(var(--line) * 2 - 2px) calc(var(--line) * 2)) 0 -5px;
+}
+
+.birthday-greeting .birthday-serif,
+.birthday-signature .birthday-serif {
+  font-size: clamp(3.2rem, 13cqw, 5rem);
+}
+
+.birthday-greeting > span:last-child,
+.birthday-signature > span:last-child {
+  line-height: var(--line);
+}
+
+.birthday-greeting .birthday-pixel,
+.birthday-signature .birthday-pixel {
+  font-size: clamp(1.45rem, 5.6cqw, 2.2rem);
+  font-weight: 600;
+}
+
+.birthday-paper-lines .birthday-signature {
+  margin-bottom: 0;
+  text-align: right;
 }
 
 .birthday-continue {
   min-height: 48px;
+  margin-top: 2.5rem;
   padding: 0.7rem 1.6rem;
   border: 0;
   border-radius: 999px;
@@ -230,6 +560,7 @@
   position: absolute;
   top: 14px;
   right: 14px;
+  z-index: 4;
   display: grid;
   place-items: center;
   width: 44px;
@@ -240,6 +571,28 @@
   color: var(--white);
   background: rgb(27 18 44 / 70%);
   cursor: pointer;
+}
+
+.birthday-reopen {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  z-index: 130;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  cursor: pointer;
+  animation: birthday-icon-in 600ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.birthday-reopen .birthday-gift {
+  width: 100%;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 0 1px rgb(244 154 194)) drop-shadow(0 0 8px rgb(244 154 194 / 60%));
+  animation: birthday-wiggle 3.2s 1s ease-in-out infinite;
 }
 
 .birthday-hearts {
@@ -261,9 +614,26 @@
   color: var(--lavender);
 }
 
+@media (max-width: 860px) {
+  .birthday-header {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding-right: 0;
+  }
+
+  .birthday-song {
+    width: min(360px, 100%);
+  }
+}
+
 @media (max-width: 760px) {
+  .birthday-surprise {
+    padding-inline: 1rem;
+  }
+
   .birthday-photos {
     grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
     max-width: 440px;
   }
 
@@ -276,12 +646,26 @@
   }
 
   .birthday-gift-opened {
-    width: 124px;
+    width: 104px;
+  }
+
+  /* Clear of the music player, which spans the bottom of the screen on phones. */
+  .birthday-reopen {
+    bottom: 88px;
+  }
+
+  .birthday-paper {
+    --line: 36px;
+  }
+
+  .birthday-paper-lines {
+    font-size: 1.06rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .birthday-hearts {
+  .birthday-hearts,
+  .birthday-sparks {
     display: none;
   }
 }
@@ -292,9 +676,36 @@
   }
 }
 
-@keyframes birthday-fade-out {
+@keyframes birthday-grow {
+  from {
+    clip-path: circle(0 at var(--birthday-icon));
+  }
+
   to {
-    opacity: 0;
+    clip-path: circle(150% at var(--birthday-icon));
+  }
+}
+
+@keyframes birthday-shrink {
+  from {
+    clip-path: circle(150% at var(--birthday-icon));
+  }
+
+  to {
+    clip-path: circle(0 at var(--birthday-icon));
+  }
+}
+
+@keyframes birthday-sink {
+  to {
+    opacity: 0.2;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes birthday-icon-in {
+  from {
+    transform: scale(0) rotate(-40deg);
   }
 }
 
@@ -316,13 +727,111 @@
   }
 }
 
+@keyframes birthday-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  15%,
+  45%,
+  75% {
+    transform: translateX(-11px) rotate(-6deg);
+  }
+
+  30%,
+  60%,
+  90% {
+    transform: translateX(11px) rotate(6deg);
+  }
+}
+
+@keyframes birthday-jump {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  18% {
+    transform: scale(1.16, 0.78);
+  }
+
+  48% {
+    transform: translateY(-74px) scale(0.92, 1.12) rotate(6deg);
+  }
+
+  78% {
+    transform: scale(1.12, 0.84);
+  }
+}
+
+@keyframes birthday-swell {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  40% {
+    transform: scale(0.82);
+  }
+
+  65% {
+    transform: scale(1.16);
+  }
+}
+
+@keyframes birthday-spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--spark-angle)) translateY(-40px) scale(0.4);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--spark-angle)) translateY(calc(-1 * var(--spark-reach))) scale(1.3);
+  }
+}
+
+@keyframes birthday-beat {
+  50% {
+    transform: scale(1.6);
+  }
+}
+
 @keyframes birthday-unwrap {
+  from {
+    background-position: 42.8571% 0;
+  }
+
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@keyframes birthday-envelope-open {
   from {
     background-position: 0 0;
   }
 
   to {
     background-position: 100% 0;
+  }
+}
+
+@keyframes birthday-letter-out {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 96% 0);
+    transform: translateY(-160px) scale(0.35);
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    clip-path: inset(0 -20px -40px -20px);
+    transform: none;
   }
 }
 

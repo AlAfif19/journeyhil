@@ -1,13 +1,12 @@
-import { ArrowDown, Gamepad2, Heart, Instagram, MapPin, Sparkles } from "lucide-react";
+import { ArrowDown, Gamepad2, Sparkles } from "lucide-react";
 import { assetPaths } from "../data/assets";
 import {
-  galleryItems,
-  journeyProfile,
   storyBeats,
   themeOverlays,
   timelineItems,
   type ThemeKey,
 } from "../data/journey";
+import { GalleryBrowser } from "./GalleryBrowser";
 
 const themeCopy: Record<ThemeKey, { label: string; storyTitle: string; timelineTitle: string }> = {
   magical: {
@@ -52,55 +51,6 @@ export function HeroSection({ theme }: { theme: ThemeKey }) {
       <figure className="hero-photo-frame">
         <img src={assetPaths.photos.hero} alt="Hilfia Qisthi Amalia in a black outfit" decoding="async" />
       </figure>
-    </section>
-  );
-}
-
-export function AboutSection({ theme }: { theme: ThemeKey }) {
-  return (
-    <section className="section-wrap about-section" id="about">
-      <div className="section-heading">
-        <span>{theme === "pixel" ? "Profile card" : "About Hilfia"}</span>
-        <h2>{journeyProfile.name}</h2>
-      </div>
-      <div className="about-grid">
-        <article className="profile-card">
-          <img src={assetPaths.photos.clean} alt="Hilfia in a soft portrait" loading="lazy" />
-          <div>
-            <p>
-              <MapPin aria-hidden="true" size={16} />
-              {journeyProfile.city}
-            </p>
-            <p>{journeyProfile.birthDate}</p>
-            <p>
-              <Instagram aria-hidden="true" size={16} />
-              {journeyProfile.instagram}
-            </p>
-          </div>
-        </article>
-        <div className="favorite-panel">
-          <h3>Favorites</h3>
-          <div className="favorite-chips">
-            {journeyProfile.favorites.map((favorite) => (
-              <span key={favorite}>{favorite}</span>
-            ))}
-          </div>
-          <dl>
-            <div>
-              <dt>Game</dt>
-              <dd>{journeyProfile.favoriteGame}</dd>
-            </div>
-            <div>
-              <dt>Character</dt>
-              <dd>{journeyProfile.favoriteCharacter}</dd>
-            </div>
-            <div>
-              <dt>Hobby</dt>
-              <dd>{journeyProfile.hobby}</dd>
-            </div>
-          </dl>
-        </div>
-      </div>
     </section>
   );
 }
@@ -160,30 +110,8 @@ export function GallerySection({ theme }: { theme: ThemeKey }) {
         <span>{theme === "scrapbook" ? "Polaroid memories" : theme === "pixel" ? "Inventory album" : "Floating gallery"}</span>
         <h2>Photos, activities, and saved assets in one story wall</h2>
       </div>
-      <div className="gallery-scrollbox" aria-label="Complete photo archive">
-        <div className="gallery-masonry">
-          {galleryItems.map((item, index) => (
-            <GalleryCard item={item} key={`${item.src}-${item.caption}-${index}`} />
-          ))}
-        </div>
-      </div>
+      <GalleryBrowser />
     </section>
-  );
-}
-
-function GalleryCard({ item, compact = false }: { item: (typeof galleryItems)[number]; compact?: boolean }) {
-  return (
-    <figure className={`gallery-card ${compact ? "gallery-card-compact" : ""}`}>
-      {item.kind === "video" ? (
-        <video src={item.src} aria-label={item.alt} muted loop playsInline preload="none" />
-      ) : (
-        <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
-      )}
-      <figcaption>
-        <Heart aria-hidden="true" size={15} />
-        {item.caption}
-      </figcaption>
-    </figure>
   );
 }
 

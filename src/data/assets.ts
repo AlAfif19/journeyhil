@@ -49,7 +49,7 @@ export const assetPaths = {
     university: "/assets/places/universitas-kebangsaan.webp",
   },
   game: {
-    room: "/assets/game/kuromi-room.png",
+    room: "/assets/game/kuromi-room.webp",
     kuromiPixel: findProcessedAsset("pixel kuromi idle", "game"),
     kuromi2d: findProcessedAsset("kuromi 2d idle", "overlay3d"),
     kuromiRunLeft: "/assets/processed/game/kuromi-run-left.gif",

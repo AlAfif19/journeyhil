@@ -2,22 +2,47 @@ import { X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { birthdayGift } from "../data/birthday";
+import { BirthdaySurprise, MixedText, PixelHeart } from "./BirthdaySurprise";
+import { Confetti } from "./Confetti";
 import "./birthday.css";
 
 type Phase = "closed" | "opening" | "open";
 
-const heartCount = 16;
-// Match the birthday-unwrap and birthday-fade-out durations in birthday.css.
-const unwrapMs = 1600;
-const fadeOutMs = 350;
+// Match the birthday-unwrap and birthday-shrink durations in birthday.css.
+const unwrapMs = 1500;
+const shrinkMs = 750;
 // On a slow connection, open anyway after this long.
 const photoWaitMs = 8000;
+const sparkCount = 12;
 
 export function BirthdayPopup() {
+  const [isOpen, setIsOpen] = useState(true);
+  const [wasClosed, setWasClosed] = useState(false);
+
+  if (isOpen) {
+    return (
+      <BirthdayDialog
+        isReopened={wasClosed}
+        onClosed={() => {
+          setIsOpen(false);
+          setWasClosed(true);
+        }}
+      />
+    );
+  }
+
+  return (
+    <button type="button" className="birthday-reopen" aria-label="Buka kado ulang tahun lagi" onClick={() => setIsOpen(true)}>
+      <span className="birthday-gift" />
+    </button>
+  );
+}
+
+function BirthdayDialog({ isReopened, onClosed }: { isReopened: boolean; onClosed: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [taps, setTaps] = useState(0);
   const [phase, setPhase] = useState<Phase>("closed");
   const [isLeaving, setIsLeaving] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -25,14 +50,12 @@ export function BirthdayPopup() {
       dialog.showModal();
       dialog.focus();
     }
-  }, []);
+    new Image().src = birthdayGift.envelopeSprite;
 
-  useEffect(() => {
-    if (isDismissed) return;
     const root = document.documentElement;
     root.classList.add("birthday-lock");
     return () => root.classList.remove("birthday-lock");
-  }, [isDismissed]);
+  }, []);
 
   // Timers rather than animationend, so a throttled or skipped animation can never leave the popup stuck.
   useEffect(() => {
@@ -56,7 +79,7 @@ export function BirthdayPopup() {
 
   useEffect(() => {
     if (!isLeaving) return;
-    const timeoutId = window.setTimeout(() => setIsDismissed(true), fadeOutMs);
+    const timeoutId = window.setTimeout(onClosed, shrinkMs);
     return () => window.clearTimeout(timeoutId);
   }, [isLeaving]);
 
@@ -65,12 +88,16 @@ export function BirthdayPopup() {
     if (phase === "open") dialogRef.current?.focus();
   }, [phase]);
 
-  if (isDismissed) return null;
+  function tapGift() {
+    const next = taps + 1;
+    setTaps(next);
+    if (next >= birthdayGift.tapsToOpen) setPhase("opening");
+  }
 
   return (
     <dialog
       ref={dialogRef}
-      className={`birthday-dialog ${isLeaving ? "birthday-leaving" : ""}`}
+      className={`birthday-dialog ${isReopened ? "birthday-grow" : ""} ${isLeaving ? "birthday-leaving" : ""}`}
       lang="id"
       tabIndex={-1}
       aria-label="Kado ulang tahun untuk Hilfia"
@@ -78,80 +105,53 @@ export function BirthdayPopup() {
         event.preventDefault();
         setIsLeaving(true);
       }}
-      onClose={() => setIsDismissed(true)}
+      onClose={onClosed}
     >
       {phase === "open" ? (
         <BirthdaySurprise onClose={() => setIsLeaving(true)} />
       ) : (
         <div className="birthday-wrapped">
-          <p className="birthday-tease">ada kado buat kamu</p>
+          <p className="birthday-tease">
+            <MixedText>ada *kado* _buat kamu_</MixedText>
+          </p>
           <button
             type="button"
             className="birthday-gift-button"
             aria-label="Buka kado"
             disabled={phase === "opening"}
-            onClick={() => setPhase("opening")}
+            onClick={tapGift}
           >
-            <span
-              className={`birthday-gift ${phase === "opening" ? "birthday-gift-opening" : "birthday-gift-idle"}`}
-            />
+            <span key={taps} className={`birthday-gift birthday-gift-tap-${taps}`} />
+            {taps > 0 && (
+              <span key={`sparks-${taps}`} className="birthday-sparks" aria-hidden="true">
+                {Array.from({ length: sparkCount }, (_, index) => (
+                  <PixelHeart
+                    key={index}
+                    style={
+                      {
+                        "--spark-angle": `${(360 / sparkCount) * index}deg`,
+                        "--spark-reach": `${130 + taps * 30 + (index % 3) * 22}px`,
+                      } as CSSProperties
+                    }
+                  />
+                ))}
+              </span>
+            )}
           </button>
-          <p className="birthday-hint" data-hidden={phase === "opening"}>
-            pencet kadonya
+          <div className="birthday-tap-count" aria-hidden="true">
+            {Array.from({ length: birthdayGift.tapsToOpen }, (_, index) => (
+              <PixelHeart key={index} className={index < taps ? "birthday-tap-done" : ""} />
+            ))}
+          </div>
+          <p className="birthday-hint" data-hidden={phase === "opening"} aria-live="polite">
+            <MixedText>{birthdayGift.tapHints[Math.min(taps, birthdayGift.tapHints.length - 1)]}</MixedText>
           </p>
         </div>
       )}
+      {phase !== "closed" && <Confetti delayMs={700} />}
       <button type="button" className="birthday-close" aria-label="Tutup kado" onClick={() => setIsLeaving(true)}>
         <X aria-hidden="true" size={20} />
       </button>
     </dialog>
-  );
-}
-
-export function BirthdaySurprise({ onClose }: { onClose: () => void }) {
-  return (
-    <>
-      <div className="birthday-hearts" aria-hidden="true">
-        {Array.from({ length: heartCount }, (_, index) => (
-          <svg
-            key={index}
-            viewBox="0 0 7 6"
-            shapeRendering="crispEdges"
-            style={
-              {
-                left: `${(index * 37 + 4) % 100}%`,
-                width: `${14 + (index % 3) * 7}px`,
-                animationDelay: `${-((index * 1.7) % 11)}s`,
-                animationDuration: `${9 + (index % 4) * 1.5}s`,
-              } as CSSProperties
-            }
-          >
-            <path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z" fill="currentColor" />
-          </svg>
-        ))}
-      </div>
-      <div className="birthday-surprise">
-        <span className="birthday-gift birthday-gift-opened" aria-hidden="true" />
-        <h2>{birthdayGift.title}</h2>
-        <p className="birthday-subtitle">{birthdayGift.subtitle}</p>
-        <div className="birthday-photos">
-          {birthdayGift.photos.map((photo) => (
-            <figure key={photo.src}>
-              <img src={photo.src} alt={photo.alt} style={{ objectPosition: photo.position }} decoding="async" />
-              <figcaption>{photo.caption}</figcaption>
-            </figure>
-          ))}
-        </div>
-        <div className="birthday-letter">
-          {birthdayGift.letter.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-          <p className="birthday-signature">{birthdayGift.signature}</p>
-          <button type="button" className="birthday-continue" onClick={onClose}>
-            Lanjut lihat ceritanya
-          </button>
-        </div>
-      </div>
-    </>
   );
 }

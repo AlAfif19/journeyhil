@@ -1,5 +1,6 @@
+import { HilfiaCardSection } from "../components/HilfiaCard";
 import { KuromiCareGame } from "../components/KuromiCareGame";
-import { AboutSection, GallerySection, HeroSection, StorySection, TimelineSection } from "../components/sections";
+import { GallerySection, HeroSection, StorySection, TimelineSection } from "../components/sections";
 import { ThemeShell } from "../components/ThemeShell";
 import type { ThemeKey } from "../data/journey";
 
@@ -7,7 +8,7 @@ export function ThemePage({ theme }: { theme: ThemeKey }) {
   return (
     <ThemeShell theme={theme}>
       <HeroSection theme={theme} />
-      <AboutSection theme={theme} />
+      <HilfiaCardSection />
       <StorySection theme={theme} />
       <TimelineSection theme={theme} />
       <GallerySection theme={theme} />
