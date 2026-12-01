@@ -3,14 +3,6 @@ import { photoFocus, photoStats, photoThumb, videoPoster } from "../data/hilfiaC
 import { galleryItems } from "../data/journey";
 import "./hilfia-card.css";
 
-const medalIcons = [
-  { image: "/assets/processed/overlay3d/love-aset.png", label: "Gemas" },
-  { image: "/assets/processed/overlay3d/star-aset.png", label: "Bintang" },
-  { image: "/assets/processed/overlay3d/moon-aset.png", label: "Manis" },
-  { image: "/assets/processed/overlay3d/ribbon-aset.png", label: "Cantik" },
-  { image: "/assets/processed/game/strawberry.png", label: "Favorit aku" },
-];
-
 const tabs = [
   { label: "Semua", matches: () => true },
   { label: "Hilfia", matches: (src: string) => src.includes("/profile/") },
@@ -69,14 +61,6 @@ export function GalleryBrowser() {
           <p>
             Cute Power Tertinggi <strong>{stats.cutePower}</strong>
           </p>
-          <ul>
-            {medalIcons.map((medal, index) => (
-              <li key={medal.label} title={medal.label}>
-                <img src={medal.image} alt={medal.label} loading="lazy" />
-                {stats.medals[index]}
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
       <div className="card-picker">

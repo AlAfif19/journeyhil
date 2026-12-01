@@ -362,8 +362,8 @@
 .card-circles li {
   display: grid;
   place-content: center;
-  width: 128px;
-  height: 128px;
+  width: clamp(104px, 9.6vw, 128px);
+  height: clamp(104px, 9.6vw, 128px);
   border: 3px solid var(--pink);
   border-radius: 999px;
   text-align: center;
@@ -490,7 +490,7 @@
 /* Low subjects and player controls stay above the caption. */
 .card-stage-photo[data-lifted="true"],
 .card-stage video.card-stage-photo {
-  height: calc(100% - 128px);
+  height: calc(100% - 84px);
 }
 
 .card-stage-info {
@@ -500,8 +500,9 @@
   left: 0;
   display: grid;
   gap: 0.25rem;
-  height: 128px;
-  padding: 0.7rem 1.2rem;
+  align-content: center;
+  height: 84px;
+  padding: 0.5rem 1.2rem;
   text-shadow: 0 1px 4px rgb(18 10 32 / 80%);
   background: linear-gradient(180deg, rgb(29 18 48 / 46%), rgb(29 18 48 / 72%));
   backdrop-filter: blur(16px) saturate(1.3);
@@ -525,24 +526,6 @@
 .card-stage-info p strong {
   margin-left: 0.6rem;
   color: var(--white);
-}
-
-.card-stage-info ul {
-  display: flex;
-  gap: 1.1rem;
-}
-
-.card-stage-info li {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-weight: 700;
-}
-
-.card-stage-info li img {
-  width: 28px;
-  height: 28px;
-  object-fit: contain;
 }
 
 .card-picker {
@@ -631,129 +614,423 @@
   color: var(--white);
 }
 
+/*
+ * Small screens keep the big-screen arrangement and shrink it. --u is one design pixel of the
+ * 1180px layout; max() stops text from shrinking past what can still be read.
+ */
 @media (max-width: 900px) {
+  .card-section,
+  .gallery-section {
+    width: calc(100% - 20px);
+  }
+
+  .card-panel {
+    container-type: inline-size;
+  }
+
+  .card-panel > * {
+    --u: calc(100cqw / 1180);
+  }
+
   .card-section .card-panel {
-    grid-template-columns: 1fr;
+    grid-template-columns: max(50px, calc((100vw - 20px) * 0.14)) minmax(0, 1fr);
+    min-height: 0;
   }
 
   .card-menu {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0;
-    padding: 0;
+    gap: 2px;
+    padding: max(8px, calc(24 * var(--u))) 0;
   }
 
   .card-menu button,
   .card-menu a {
     flex-direction: column;
     justify-content: center;
-    gap: 0.15rem;
-    min-height: 62px;
-    padding: 0.4rem;
-    font-size: 0.88rem;
+    gap: 2px;
+    min-height: max(48px, calc(64 * var(--u)));
+    padding: 0 max(8px, calc(16 * var(--u))) 0 2px;
+    font-size: max(9.5px, calc(16 * var(--u)));
+  }
+
+  .card-menu svg {
+    width: max(15px, calc(20 * var(--u)));
+    height: max(15px, calc(20 * var(--u)));
   }
 
   .card-menu button[aria-pressed="true"] {
-    background: linear-gradient(0deg, var(--pink), rgb(244 154 194 / 55%));
-    clip-path: none;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
   }
 
+  /* Profile */
+
   .card-hero {
-    position: static;
-    width: 100%;
-    height: 330px;
-    object-position: 50% 22%;
-    mask-image: linear-gradient(180deg, #000 60%, transparent 100%);
+    width: 56%;
+    object-position: 56% 30%;
   }
 
   .card-info {
-    width: 100%;
-    height: auto;
-    padding: 0.5rem 1rem 1.3rem;
+    gap: max(8px, calc(19 * var(--u)));
+    width: 68%;
+    padding: max(9px, calc(26 * var(--u)));
   }
 
   .card-identity {
     flex-wrap: wrap;
+    gap: max(7px, calc(16 * var(--u)));
+  }
+
+  .card-avatar {
+    padding: max(2px, calc(5 * var(--u)));
+    border-radius: max(9px, calc(18 * var(--u)));
+  }
+
+  .card-avatar img {
+    width: max(42px, calc(84 * var(--u)));
+    height: max(42px, calc(84 * var(--u)));
+    border-radius: max(7px, calc(14 * var(--u)));
+  }
+
+  .card-identity h3 {
+    font-size: max(14px, calc(24 * var(--u)));
+  }
+
+  .card-identity p {
+    font-size: max(9.5px, calc(15 * var(--u)));
+    line-height: 1.35;
   }
 
   .card-counters {
-    justify-content: space-between;
-    width: 100%;
+    gap: max(8px, calc(16 * var(--u)));
+    justify-content: flex-start;
     margin-left: 0 !important;
   }
 
+  .card-counters dt,
+  .card-titles,
+  .card-about,
+  .card-badges li,
+  .card-ribbon,
+  .card-facts,
+  .card-footer {
+    font-size: max(9.5px, calc(15 * var(--u)));
+    line-height: 1.35;
+  }
+
+  .card-counters dd {
+    font-size: max(11px, calc(17 * var(--u)));
+  }
+
+  .card-counters svg,
+  .card-about svg {
+    width: max(12px, calc(18 * var(--u)));
+    height: max(12px, calc(18 * var(--u)));
+  }
+
+  .card-titles li::before {
+    margin-right: 3px;
+  }
+
+  .card-about {
+    gap: 1px 8px;
+  }
+
+  .card-badges {
+    gap: max(7px, calc(17 * var(--u))) 3px;
+  }
+
+  .card-crest {
+    width: max(38px, calc(82 * var(--u)));
+    height: max(38px, calc(82 * var(--u)));
+    margin-bottom: 2px;
+  }
+
+  .card-crest img {
+    width: 66%;
+    height: 66%;
+  }
+
+  .card-row {
+    gap: max(5px, calc(12 * var(--u)));
+  }
+
+  .card-favorites {
+    gap: 3px;
+  }
+
+  .card-favorites img {
+    width: max(24px, calc(48 * var(--u)));
+    height: max(24px, calc(48 * var(--u)));
+    padding: max(3px, calc(6 * var(--u)));
+    border-width: 1px;
+  }
+
+  .card-ribbon {
+    padding: 2px 8px 2px 6px;
+    border-left-width: 2px;
+  }
+
+  .card-facts {
+    gap: 2px 8px;
+  }
+
+  .card-facts div {
+    gap: 4px;
+  }
+
+  .card-footer {
+    gap: 4px 10px;
+    padding-top: max(6px, calc(16 * var(--u)));
+  }
+
+  .card-visitors img {
+    width: max(20px, calc(36 * var(--u)));
+    height: max(20px, calc(36 * var(--u)));
+    border-radius: 4px;
+  }
+
+  .card-footer dl > div {
+    gap: 4px;
+  }
+
+  /* Statistics */
+
   .card-stats {
-    padding: 1rem;
+    padding: max(9px, calc(26 * var(--u)));
+  }
+
+  .card-tabs button {
+    min-height: max(34px, calc(44 * var(--u)));
+    padding: 0 max(7px, calc(16 * var(--u)));
+    font-size: max(10px, calc(16 * var(--u)));
   }
 
   .card-stats-grid {
-    grid-template-columns: minmax(0, 1fr);
+    gap: max(4px, calc(24 * var(--u)));
+    margin-top: max(9px, calc(24 * var(--u)));
   }
 
   .card-circles {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: max(4px, calc(16 * var(--u)));
   }
 
   .card-circles li {
     width: 100%;
+    max-width: 128px;
     height: auto;
     aspect-ratio: 1;
-    line-height: 1.2;
+    border-width: max(1.5px, calc(3 * var(--u)));
+    line-height: 1.1;
   }
 
   .card-circles strong {
-    font-size: 1.3rem;
+    font-size: max(11px, calc(27 * var(--u)));
   }
 
   .card-circles span {
-    font-size: 0.74rem;
+    font-size: max(7.5px, calc(13 * var(--u)));
   }
 
+  .card-panel .card-stat-rows {
+    gap: max(4px, calc(16 * var(--u))) max(8px, calc(28 * var(--u)));
+    margin-top: max(9px, calc(26 * var(--u)));
+    font-size: max(9.5px, calc(16 * var(--u)));
+  }
+
+  .card-stat-rows div {
+    gap: 5px;
+  }
+
+  /* Gallery */
+
+  .card-gallery {
+    grid-template-columns: 1fr 1.15fr;
+    height: max(350px, calc((100vw - 20px) * 0.64));
+    min-height: 0;
+  }
+
+  .card-stage {
+    --bar: max(52px, calc(84 * var(--u)));
+  }
+
+  .card-stage-photo[data-lifted="true"],
+  .card-stage video.card-stage-photo {
+    height: calc(100% - var(--bar));
+  }
+
+  .card-stage-info {
+    align-content: center;
+    gap: max(2px, calc(4 * var(--u)));
+    height: var(--bar);
+    padding: 4px max(8px, calc(19 * var(--u)));
+  }
+
+  .card-stage-info h3 {
+    font-size: max(12px, calc(21 * var(--u)));
+  }
+
+  .card-stage-info p {
+    font-size: max(9.5px, calc(15 * var(--u)));
+    white-space: nowrap;
+  }
+
+  .card-stage-info p strong {
+    margin-left: 4px;
+  }
+
+  .card-picker {
+    padding: max(4px, calc(16 * var(--u))) 0 0 max(6px, calc(16 * var(--u)));
+  }
+
+  .card-picker .card-tabs {
+    gap: 0;
+    margin-right: max(6px, calc(16 * var(--u)));
+  }
+
+  .card-grid {
+    gap: max(6px, calc(13 * var(--u)));
+    padding: max(7px, calc(16 * var(--u))) max(6px, calc(16 * var(--u))) max(7px, calc(16 * var(--u))) 1px !important;
+    scrollbar-width: none;
+  }
+
+  .card-grid li {
+    contain-intrinsic-size: auto 128px;
+  }
+
+  .card-grid button {
+    padding: max(6px, calc(14 * var(--u))) max(5px, calc(12 * var(--u)));
+    border-radius: 6px;
+  }
+
+  .card-grid img {
+    width: max(44px, calc(82 * var(--u)));
+    height: max(44px, calc(82 * var(--u)));
+    margin-bottom: 3px;
+    border-width: 2px;
+  }
+
+  .card-grid strong {
+    margin-bottom: 1px;
+    font-size: max(10px, calc(16 * var(--u)));
+  }
+
+  .card-grid span {
+    gap: 2px;
+    font-size: max(8.5px, calc(13 * var(--u)));
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 620px) {
   .card-panel .card-stat-rows,
   .card-facts {
     grid-template-columns: 1fr;
   }
 
-  .card-gallery {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 430px 440px;
-    height: auto;
-  }
-
-  .card-picker {
-    padding-left: 0.8rem;
-  }
-
-  .card-tabs button {
-    padding: 0 0.7rem;
+  .card-stats-grid {
+    grid-template-columns: 1.05fr 1fr;
   }
 
   .card-grid {
-    gap: 0.6rem;
-    padding-right: 0.8rem !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card-radar {
+    width: 74%;
+    overflow: visible;
+  }
+
+  .card-radar text {
+    font-size: 36px;
+  }
+
+  .card-radar .card-radar-value {
+    font-size: 32px;
+  }
+
+  .card-radar-dot {
+    r: 8px;
+  }
+
+  .card-radar text[data-spot="top"] {
+    transform: translateY(-38px);
+  }
+
+  .card-radar text[data-spot="bottom"] {
+    transform: translateY(26px);
+  }
+
+  /* Upright phones: the portrait sits beside the upper half, the lower rows use the full width. */
+  .card-hero {
+    width: 58%;
+    height: 62%;
+    object-position: 45% 30%;
+    mask-image: linear-gradient(90deg, transparent 0, #000 50%), linear-gradient(180deg, #000 72%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .card-info {
+    width: 100%;
+  }
+
+  .card-identity,
+  .card-titles,
+  .card-about,
+  .card-badges {
+    max-width: 64%;
+  }
+
+  .card-about {
+    flex-direction: column;
+  }
+
+  .card-facts {
+    grid-template-columns: 1.35fr 1fr;
+  }
+
+  .card-facts div {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .card-visitors {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .card-circles strong {
+    font-size: 9px;
+  }
+
+  .card-circles span {
+    font-size: 6.5px;
+  }
+
+  .card-stage-info p {
+    font-size: 8.5px;
+  }
+
+  .card-gallery {
+    grid-template-columns: 1fr 1.45fr;
+  }
+
+  .card-tabs button {
+    padding: 0 5px;
+    font-size: 9.5px;
+    white-space: nowrap;
   }
 
   .card-grid button {
-    padding: 0.7rem 0.45rem;
-  }
-
-  .card-grid img {
-    width: 66px;
-    height: 66px;
-  }
-
-  .card-grid strong {
-    font-size: 0.84rem;
+    padding-inline: 4px;
   }
 
   .card-grid span {
-    flex-direction: column;
-    gap: 0;
-    font-size: 0.72rem;
-    line-height: 1.3;
-    text-align: center;
+    font-size: 8px;
   }
+
 }
 
 @keyframes card-photo-in {

@@ -54,7 +54,7 @@ export const hilfiaSeasons: StatSeason[] = [
     ],
     rows: [
       { label: "Senyum Legendary", value: "54" },
-      { label: "Manyun Savage", value: "5" },
+      { label: "Cemburu Savage", value: "5" },
       { label: "Ketawa Maniac", value: "11" },
       { label: "Triple Cemberut", value: "49" },
       { label: "Double Selfie", value: "260" },
@@ -65,11 +65,11 @@ export const hilfiaSeasons: StatSeason[] = [
       { label: "First Bite Sale Pisang", value: "38" },
       { label: "Kangen Diberikan / Menit", value: "9.718" },
       { label: "Kangen Diterima / Menit", value: "12.875" },
-      { label: "Lupa Makan karena Ngomong", value: "1.028" },
+      { label: "Lupa Makan", value: "1.028" },
     ],
     radar: [
       { label: "Lucu", value: 100 },
-      { label: "Pinter", value: 92 },
+      { label: "Pinter", value: 100 },
       { label: "Sabar", value: 78 },
       { label: "Ngomong", value: 96 },
       { label: "Manyun", value: 88 },
@@ -85,7 +85,7 @@ export const hilfiaSeasons: StatSeason[] = [
     ],
     rows: [
       { label: "Senyum Legendary", value: "2.973" },
-      { label: "Manyun Savage", value: "412" },
+      { label: "Cemburu Savage", value: "412" },
       { label: "Ketawa Maniac", value: "877" },
       { label: "Triple Cemberut", value: "350" },
       { label: "Double Selfie", value: "7.553" },
@@ -96,11 +96,11 @@ export const hilfiaSeasons: StatSeason[] = [
       { label: "First Bite Sale Pisang", value: "870" },
       { label: "Kangen Diberikan / Menit", value: "99.999" },
       { label: "Kangen Diterima / Menit", value: "99.999" },
-      { label: "Lupa Makan karena Ngomong", value: "lupa ngitung" },
+      { label: "Lupa Makan", value: "lupa ngitung" },
     ],
     radar: [
       { label: "Lucu", value: 100 },
-      { label: "Pinter", value: 97 },
+      { label: "Pinter", value: 100 },
       { label: "Sabar", value: 90 },
       { label: "Ngomong", value: 100 },
       { label: "Manyun", value: 95 },
@@ -123,7 +123,6 @@ export function photoStats(item: GalleryItem) {
     cutePower: 2500 + (seed % 1500),
     viewed: 120 + (seed % 780),
     cuteRate: (95 + (seed % 50) / 10).toFixed(1),
-    medals: [seed % 7, (seed >> 2) % 9, (seed >> 4) % 5, (seed >> 3) % 6, 7],
   };
 }
 

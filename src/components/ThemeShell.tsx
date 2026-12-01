@@ -14,7 +14,7 @@ export function ThemeShell({ theme, children }: { theme: ThemeKey; children: Rea
     const audio = audioRef.current;
     if (!audio) return;
 
-    audio.load();
+    // Loading a song nobody asked for holds the connection open and delays every photo.
     if (isPlaying) {
       void audio.play().catch(() => setIsPlaying(false));
     }

@@ -206,7 +206,7 @@ export function RadarChart({ radar }: { radar: StatSeason["radar"] }) {
   const summary = radar.map((axis) => `${axis.label} ${axis.value}`).join(", ");
 
   return (
-    <svg className="card-radar" viewBox="0 0 360 330" role="img" aria-label={`Kemampuan Hilfia dari 100: ${summary}`}>
+    <svg className="card-radar" viewBox="0 -6 360 336" role="img" aria-label={`Kemampuan Hilfia dari 100: ${summary}`}>
       {[0.33, 0.66, 1].map((ring) => (
         <polygon key={ring} className="card-radar-grid" points={radarPath(radar.map(() => radius * ring))} />
       ))}
@@ -219,15 +219,16 @@ export function RadarChart({ radar }: { radar: StatSeason["radar"] }) {
         const dot = radarPoint(index, radar.length, (radius * axis.value) / 100);
         const label = radarPoint(index, radar.length, radius + 24);
         const anchor = Math.abs(label.x - center.x) < 4 ? "middle" : label.x > center.x ? "start" : "end";
+        const spot = anchor !== "middle" ? "side" : label.y < center.y ? "top" : "bottom";
         const labelX = anchor === "middle" ? label.x : label.x + (anchor === "start" ? -6 : 6);
         return (
           <g key={axis.label}>
             <circle className="card-radar-dot" cx={dot.x} cy={dot.y} r={5} />
-            <text x={labelX} y={label.y - 2} textAnchor={anchor}>
+            <text x={labelX} y={label.y - 2} textAnchor={anchor} data-spot={spot}>
               {axis.label}
-            </text>
-            <text className="card-radar-value" x={labelX} y={label.y + 15} textAnchor={anchor}>
-              {axis.value}
+              <tspan className="card-radar-value" x={labelX} dy="1.15em">
+                {axis.value}
+              </tspan>
             </text>
           </g>
         );
