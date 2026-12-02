@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BirthdayPopup } from "./components/BirthdayPopup";
+import { BirthdayGate } from "./components/BirthdayGate";
 import { enableSmoothLinks, glideTo } from "./lib/smoothScroll";
 import { resolveRoute } from "./lib/routing";
 import { NotFound } from "./pages/NotFound";
@@ -30,7 +30,7 @@ export default function App() {
     return (
       <>
         <ThemePage theme={route.theme} />
-        <BirthdayPopup />
+        <BirthdayGate />
       </>
     );
   }

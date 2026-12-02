@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { birthdayGift } from "../data/birthday";
 import { galleryItems, timelineItems } from "../data/journey";
 import { parseMixedText, plainText } from "../lib/mixedText";
+import { birthdayFirstImages } from "./BirthdayGate";
 import { BirthdayPopup } from "./BirthdayPopup";
 import { BirthdayLetter, BirthdaySurprise } from "./BirthdaySurprise";
 
@@ -52,13 +53,18 @@ describe("BirthdayPopup", () => {
     ]);
   });
 
-  it("uses files that exist in public and preloads the first ones", () => {
-    const html = readFileSync(join(process.cwd(), "index.html"), "utf8");
+  it("uses files that exist in public", () => {
     for (const src of [birthdayGift.sprite, birthdayGift.envelopeSprite, ...birthdayGift.paper, ...photoSources]) {
       expect(existsSync(publicFile(src)), src).toBe(true);
     }
-    for (const src of [birthdayGift.sprite, ...photoSources]) expect(html).toContain(`href="${src}"`);
+    expect(birthdayFirstImages).toEqual([birthdayGift.sprite, ...photoSources]);
   });
+
+  it("keeps the gift out of the page HTML until the birthday", () => {
+    const html = readFileSync(join(process.cwd(), "index.html"), "utf8");
+    for (const src of birthdayFirstImages) expect(html).not.toContain(src);
+  });
+
 });
 
 describe("site photos", () => {
