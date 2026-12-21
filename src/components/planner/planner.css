@@ -1397,3 +1397,38 @@
 .planner-page [hidden] {
   display: none !important;
 }
+
+.planner-login-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 999px;
+  background: #ece2f8;
+}
+
+.planner-login-tabs button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  color: #4f2956;
+  background: transparent;
+  cursor: pointer;
+}
+
+.planner-login-tabs button[aria-selected="true"] {
+  color: #fffafd;
+  background: #4f2956;
+}
+
+.planner-login p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.planner-hint {
+  font-size: 0.78rem !important;
+  color: #6f5e88;
+}
