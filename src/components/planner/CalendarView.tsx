@@ -188,7 +188,7 @@ export function CalendarView({ now }: { now: JakartaNow }) {
         />
       )}
       {zoom === "bulan" && (
-        <MonthView anchor={anchor} now={now} events={events} selection={drag.selection} onPointerDown={drag.onPointerDown} onOpen={open} author={author} />
+        <MonthView anchor={anchor} now={now} events={events} classes={classes} selection={drag.selection} onPointerDown={drag.onPointerDown} onOpen={open} author={author} />
       )}
       {zoom === "tahun" && (
         <YearView anchor={anchor} now={now} events={events} selection={drag.selection} onPointerDown={drag.onPointerDown} onMonth={(month) => setZoom("bulan", month)} />
@@ -196,6 +196,11 @@ export function CalendarView({ now }: { now: JakartaNow }) {
 
       <div className="cal-legend">
         <h3>color code</h3>
+        <p className="cal-key">
+          <span className="cal-key-band" /> beberapa hari
+          <span className="cal-key-dot" /> kegiatan sehari
+          <span className="cal-key-ring" /> kelas dari Jadwal (tiap minggu)
+        </p>
         <ul>
           {calendarCategories.map((category) => (
             <li key={category.id}>
@@ -428,15 +433,26 @@ function WeekView({
   );
 }
 
+const classColor = { kuliah: "#2b1e3d", asisten: "#f49ac2", lainnya: "#a38fbe" } as const;
+
 function MonthView({
   anchor,
   now,
   events,
+  classes,
   selection,
   onPointerDown,
   onOpen,
   author,
-}: Shared & { anchor: string; onOpen: (r: PlannerRecord<CalendarEvent>) => void; author: (r: PlannerRecord<CalendarEvent>) => string }) {
+}: Shared & {
+  anchor: string;
+  classes: PlannerRecord<ScheduleEntry>[];
+  onOpen: (r: PlannerRecord<CalendarEvent>) => void;
+  author: (r: PlannerRecord<CalendarEvent>) => string;
+}) {
+  // Classes from the Jadwal tab repeat every week, so each day shows small rings for them.
+  const classesOn = (weekday: number) =>
+    classes.filter((r) => typeof r.data.day === "number" && r.data.day === weekday).sort((a, b) => a.data.start.localeCompare(b.data.start));
   const weeks = monthGrid(anchor);
   const month = anchor.slice(0, 7);
   return (
@@ -461,6 +477,7 @@ function MonthView({
                 style={{ gridColumn: index + 1 }}
               >
                 <b>{Number(date.slice(8))}</b>
+                <ClassRings classes={classesOn(index)} />
               </span>
             ))}
             <div className="cal-month-bars">
@@ -470,6 +487,19 @@ function MonthView({
         );
       })}
     </div>
+  );
+}
+
+function ClassRings({ classes }: { classes: PlannerRecord<ScheduleEntry>[] }) {
+  if (classes.length === 0) return null;
+  const label = classes.map((r) => `${r.data.start} ${r.data.subject}`).join("\n");
+  return (
+    <span className="cal-rings" title={label} aria-label={`${classes.length} kelas`}>
+      {classes.slice(0, 4).map((r) => (
+        <i key={r.id} style={{ borderColor: classColor[r.data.type] ?? classColor.kuliah }} />
+      ))}
+      {classes.length > 4 && <small>+{classes.length - 4}</small>}
+    </span>
   );
 }
 
@@ -493,10 +523,13 @@ function YearView({ anchor, now, events, selection, onPointerDown, onMonth }: Sh
               ))}
               {days.map((date) => {
                 const outside = date.slice(0, 7) !== first.slice(0, 7);
-                const on = outside ? undefined : events.find((r) => covers(r.data, date));
+                // Multi-day and all-day events colour the day as a band; one-off events add a dot.
+                const on = outside ? undefined : events.find((r) => isBar(r.data) && covers(r.data, date));
+                const dots = outside ? [] : events.filter((r) => !isBar(r.data) && r.data.date === date);
                 const category = on ? (categoryById[on.data.category] ?? categoryById.lainnya) : null;
                 const starts = on && !covers(on.data, addDays(date, -1));
                 const ends = on && !covers(on.data, addDays(date, 1));
+                const titles = [on?.data.title, ...dots.map((r) => `${r.data.start} ${r.data.title}`)].filter(Boolean).join("\n");
                 return (
                   <span
                     key={date}
@@ -507,10 +540,17 @@ function YearView({ anchor, now, events, selection, onPointerDown, onMonth }: Sh
                     data-selected={!outside && isSelected(selection, date)}
                     data-start={Boolean(starts)}
                     data-end={Boolean(ends)}
-                    title={on ? on.data.title : undefined}
+                    title={titles || undefined}
                     style={category ? { background: category.color, color: category.ink } : undefined}
                   >
                     {outside ? "" : Number(date.slice(8))}
+                    {dots.length > 0 && (
+                      <span className="cal-dots" aria-hidden="true">
+                        {dots.slice(0, 3).map((r) => (
+                          <i key={r.id} style={{ background: (categoryById[r.data.category] ?? categoryById.lainnya).color }} />
+                        ))}
+                      </span>
+                    )}
                   </span>
                 );
               })}

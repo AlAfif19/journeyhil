@@ -95,7 +95,7 @@ function SpaceSwitch() {
   const partnerName = plannerStore.members.find((m) => m.email === partner)?.name ?? "pasangan";
   const options = [
     { id: "mine" as const, label: "Punyaku", icon: UserRound },
-    { id: "partner" as const, label: `Punya ${partnerName}`, icon: Eye },
+    { id: "partner" as const, label: "Punya pasangan", icon: Eye },
     { id: "bareng" as const, label: "Bareng ♥", icon: HeartHandshake },
   ];
 
@@ -111,10 +111,10 @@ function SpaceSwitch() {
       </div>
       <p className="planner-space-note" aria-live="polite">
         {readOnly
-          ? `Kamu sedang melihat planner ${partnerName}. Hanya bisa dilihat, tidak bisa diubah.`
+          ? `Kamu sedang melihat planner pasanganmu (${partnerName}). Hanya bisa dilihat, tidak bisa diubah.`
           : view === "bareng"
             ? "Planner bareng: kalian berdua bisa mengisi, dan setiap entri ditandai siapa yang menulis."
-            : "Planner pribadimu. Pasangan bisa melihat, tapi tidak bisa mengubah."}
+            : `Planner pribadimu. ${partnerName} bisa melihat, tapi tidak bisa mengubah.`}
       </p>
     </div>
   );
