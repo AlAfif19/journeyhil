@@ -584,7 +584,19 @@
 }
 
 .todo-text {
+  min-width: 0;
+  padding: 0.2rem 0;
+  border: 0;
+  font: inherit;
+  text-align: left;
   overflow-wrap: anywhere;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.planner-item-actions {
+  display: flex;
 }
 
 .todo-list li[data-done="true"] .todo-text {
@@ -907,4 +919,93 @@
 
 .todo-add input {
   min-width: 0;
+}
+
+.planner-check-label {
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.planner-check-label input {
+  width: 20px;
+  min-height: 20px;
+  accent-color: #4f2956;
+}
+
+.planner-dialog-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #7a6796;
+}
+
+/* Notifications: above the music player, which sits at the bottom of the screen. */
+.planner-toasts {
+  position: fixed;
+  right: 0;
+  bottom: 84px;
+  left: 0;
+  z-index: 150;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.planner-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: min(440px, 100%);
+  padding: 0.55rem 0.55rem 0.55rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: #fffafd;
+  background: #3c2857;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 40%), inset 0 0 0 1px rgb(206 183 225 / 35%);
+  pointer-events: auto;
+  animation: planner-toast-in 260ms ease-out;
+}
+
+.planner-toast > svg {
+  flex: 0 0 auto;
+  color: #f49ac2;
+}
+
+.planner-toast button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 32px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #2b1e3d;
+  background: #f49ac2;
+  cursor: pointer;
+}
+
+.planner-toast .planner-toast-close {
+  width: 30px;
+  padding: 0;
+  justify-content: center;
+  color: #ceb7e1;
+  background: transparent;
+}
+
+@keyframes planner-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-toast {
+    animation: none;
+  }
 }

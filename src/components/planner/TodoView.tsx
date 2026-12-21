@@ -1,16 +1,20 @@
-import { Check, Plus, X } from "lucide-react";
+import { Check, Pencil, Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { formatShortDate, type JakartaNow } from "../../lib/jakartaTime";
 import { sortTodos, type TodoEntry } from "../../lib/plannerLogic";
+import { PlannerDialog } from "./PlannerDialog";
 import { plannerStore, usePlannerRecords } from "./plannerHooks";
+import { addRecord, removeRecord, saveRecord } from "./plannerToast";
 
 type Filter = "semua" | "belum" | "selesai";
+type Editing = { id: string; entry: TodoEntry };
 
 export function TodoView({ now }: { now: JakartaNow }) {
   const records = usePlannerRecords<TodoEntry>("todo");
   const [text, setText] = useState("");
   const [due, setDue] = useState("");
   const [filter, setFilter] = useState<Filter>("belum");
+  const [editing, setEditing] = useState<Editing | null>(null);
 
   const sorted = sortTodos(records);
   const doneCount = records.filter((r) => r.data.done).length;
@@ -19,10 +23,16 @@ export function TodoView({ now }: { now: JakartaNow }) {
   function add(event: FormEvent) {
     event.preventDefault();
     if (!text.trim()) return;
-    plannerStore.put<TodoEntry>("todo", { text: text.trim(), done: false, due, createdAt: new Date().toISOString() });
+    addRecord<TodoEntry>("todo", { text: text.trim(), done: false, due, createdAt: new Date().toISOString() }, "Tugas ditambahkan");
     setText("");
     setDue("");
     if (filter === "selesai") setFilter("belum");
+  }
+
+  function saveEdit() {
+    if (!editing || !editing.entry.text.trim()) return;
+    saveRecord("todo", { ...editing.entry, text: editing.entry.text.trim() }, editing.id, "Tugas diperbarui");
+    setEditing(null);
   }
 
   return (
@@ -71,26 +81,78 @@ export function TodoView({ now }: { now: JakartaNow }) {
               >
                 {record.data.done && <Check aria-hidden="true" size={15} strokeWidth={3} />}
               </button>
-              <span className="todo-text">{record.data.text}</span>
-              {record.data.due && (
+              <button type="button" className="todo-text" onClick={() => setEditing({ id: record.id, entry: record.data })}>
+                {record.data.text}
+              </button>
+              {record.data.due ? (
                 <span className="todo-due" data-late={Boolean(late)} data-today={record.data.due === now.date}>
                   {record.data.due === now.date ? "hari ini" : formatShortDate(record.data.due)}
                 </span>
+              ) : (
+                <span />
               )}
-              <button
-                type="button"
-                className="planner-icon-button"
-                aria-label={`Hapus: ${record.data.text}`}
-                onClick={() => plannerStore.remove(record.id)}
-              >
-                <X aria-hidden="true" size={16} />
-              </button>
+              <span className="planner-item-actions">
+                <button
+                  type="button"
+                  className="planner-icon-button"
+                  aria-label={`Ubah: ${record.data.text}`}
+                  onClick={() => setEditing({ id: record.id, entry: record.data })}
+                >
+                  <Pencil aria-hidden="true" size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="planner-icon-button"
+                  aria-label={`Hapus: ${record.data.text}`}
+                  onClick={() => removeRecord(record.id, "Tugas dihapus")}
+                >
+                  <X aria-hidden="true" size={16} />
+                </button>
+              </span>
             </li>
           );
         })}
       </ul>
       {shown.length === 0 && records.length > 0 && (
         <p className="planner-empty">{filter === "belum" ? "semua beres, hebat! ♥" : "belum ada yang selesai"}</p>
+      )}
+
+      {editing && (
+        <PlannerDialog
+          title="Ubah tugas"
+          onClose={() => setEditing(null)}
+          onSubmit={saveEdit}
+          onDelete={() => {
+            removeRecord(editing.id, "Tugas dihapus");
+            setEditing(null);
+          }}
+        >
+          <label>
+            Tugas
+            <input
+              required
+              autoFocus
+              value={editing.entry.text}
+              onChange={(e) => setEditing({ ...editing, entry: { ...editing.entry, text: e.target.value } })}
+            />
+          </label>
+          <label>
+            Tenggat
+            <input
+              type="date"
+              value={editing.entry.due}
+              onChange={(e) => setEditing({ ...editing, entry: { ...editing.entry, due: e.target.value } })}
+            />
+          </label>
+          <label className="planner-check-label">
+            <input
+              type="checkbox"
+              checked={editing.entry.done}
+              onChange={(e) => setEditing({ ...editing, entry: { ...editing.entry, done: e.target.checked } })}
+            />
+            Sudah selesai
+          </label>
+        </PlannerDialog>
       )}
     </section>
   );

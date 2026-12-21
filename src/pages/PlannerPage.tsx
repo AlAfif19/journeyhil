@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AuthBar } from "../components/planner/AuthBar";
 import { HabitView } from "../components/planner/HabitView";
 import { useJakartaNow, useSession } from "../components/planner/plannerHooks";
+import { PlannerToasts } from "../components/planner/plannerToast";
 import { ScheduleView } from "../components/planner/ScheduleView";
 import { TodoView } from "../components/planner/TodoView";
 import "../components/planner/planner.css";
@@ -75,6 +76,7 @@ export default function PlannerPage() {
             {tab === "habit" && <HabitView now={now} />}
           </div>
         </div>
+        <PlannerToasts />
       </main>
     </ThemeShell>
   );

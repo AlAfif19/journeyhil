@@ -1,4 +1,4 @@
-import { ArrowDown, Gamepad2, Sparkles } from "lucide-react";
+import { ArrowDown, Gamepad2, NotebookPen, Sparkles } from "lucide-react";
 import { assetPaths } from "../data/assets";
 import {
   storyBeats,
@@ -45,6 +45,10 @@ export function HeroSection({ theme }: { theme: ThemeKey }) {
           <a href="#game">
             <Gamepad2 aria-hidden="true" size={18} />
             Play Kuromi game
+          </a>
+          <a href="/planner">
+            <NotebookPen aria-hidden="true" size={18} />
+            Kuromi planner
           </a>
         </div>
       </div>

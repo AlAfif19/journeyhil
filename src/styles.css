@@ -2094,3 +2094,15 @@ button:focus-visible {
   font-family: "Pixelify Sans", monospace;
   text-align: center;
 }
+
+/* The planner button sits under the other two, as wide as both, instead of alone in half a row. */
+.hero-actions a:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 961px) {
+  .hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+  }
+}

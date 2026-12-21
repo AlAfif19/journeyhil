@@ -144,6 +144,16 @@ describe("PlannerStore", () => {
     expect(Date.parse(remote.table.get("y")!.updatedAt)).toBeGreaterThan(Date.parse("2026-12-21T09:00:00Z"));
   });
 
+  it("can bring back a deleted entry", () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T08:00:00Z"), newId);
+    const id = store.put("todo", { text: "jangan hilang" });
+    const before = store.get(id)!;
+    store.remove(id);
+    expect(store.get(id)).toBeUndefined();
+    store.put(before.kind, before.data, id);
+    expect(store.get(id)?.data).toEqual({ text: "jangan hilang" });
+  });
+
   it("recovers from a corrupted saved copy", () => {
     const storage = memoryStorage();
     storage.value = "{not json";

@@ -1,21 +1,32 @@
-import { ChevronLeft, ChevronRight, Flame, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flame, Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { addDays, formatShortDate, type JakartaNow } from "../../lib/jakartaTime";
 import { streak, toggleCheck, weekDates, weekDays, type HabitEntry } from "../../lib/plannerLogic";
+import { PlannerDialog } from "./PlannerDialog";
 import { plannerStore, usePlannerRecords } from "./plannerHooks";
+import { addRecord, removeRecord, saveRecord } from "./plannerToast";
+
+type Editing = { id: string; entry: HabitEntry };
 
 export function HabitView({ now }: { now: JakartaNow }) {
   const records = usePlannerRecords<HabitEntry>("habit");
   const [name, setName] = useState("");
   const [weekOf, setWeekOf] = useState(now.date);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const dates = weekDates(weekOf);
   const sorted = [...records].sort((a, b) => a.data.createdAt.localeCompare(b.data.createdAt));
 
   function add(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) return;
-    plannerStore.put<HabitEntry>("habit", { name: name.trim(), checks: [], createdAt: new Date().toISOString() });
+    addRecord<HabitEntry>("habit", { name: name.trim(), checks: [], createdAt: new Date().toISOString() }, "Habit ditambahkan");
     setName("");
+  }
+
+  function saveEdit() {
+    if (!editing || !editing.entry.name.trim()) return;
+    saveRecord("habit", { ...editing.entry, name: editing.entry.name.trim() }, editing.id, "Habit diperbarui");
+    setEditing(null);
   }
 
   return (
@@ -64,12 +75,10 @@ export function HabitView({ now }: { now: JakartaNow }) {
               <button
                 type="button"
                 className="planner-icon-button"
-                aria-label={`Hapus habit ${record.data.name}`}
-                onClick={() => {
-                  if (window.confirm(`Hapus habit "${record.data.name}"?`)) plannerStore.remove(record.id);
-                }}
+                aria-label={`Ubah habit ${record.data.name}`}
+                onClick={() => setEditing({ id: record.id, entry: record.data })}
               >
-                <X aria-hidden="true" size={14} />
+                <Pencil aria-hidden="true" size={14} />
               </button>
             </span>
             {dates.map((date, index) => {
@@ -102,6 +111,29 @@ export function HabitView({ now }: { now: JakartaNow }) {
           <Plus aria-hidden="true" size={18} />
         </button>
       </form>
+
+      {editing && (
+        <PlannerDialog
+          title="Ubah habit"
+          onClose={() => setEditing(null)}
+          onSubmit={saveEdit}
+          onDelete={() => {
+            removeRecord(editing.id, "Habit dihapus");
+            setEditing(null);
+          }}
+        >
+          <label>
+            Nama habit
+            <input
+              required
+              autoFocus
+              value={editing.entry.name}
+              onChange={(e) => setEditing({ ...editing, entry: { ...editing.entry, name: e.target.value } })}
+            />
+          </label>
+          <p className="planner-dialog-note">Centang hari-harinya tetap tersimpan.</p>
+        </PlannerDialog>
+      )}
     </section>
   );
 }

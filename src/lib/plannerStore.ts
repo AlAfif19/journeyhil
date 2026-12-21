@@ -80,6 +80,11 @@ export class PlannerStore {
   /** Returns the same array until something changes, as React's useSyncExternalStore expects. */
   getRecords = () => this.snapshot.records;
 
+  get(id: string): PlannerRecord | undefined {
+    const record = this.snapshot.records[id];
+    return record && !record.deleted ? record : undefined;
+  }
+
   list<T>(kind: PlannerKind): PlannerRecord<T>[] {
     return Object.values(this.snapshot.records).filter(
       (record): record is PlannerRecord<T> => record.kind === kind && !record.deleted,

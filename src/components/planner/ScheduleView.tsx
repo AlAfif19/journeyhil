@@ -3,7 +3,8 @@ import { useState } from "react";
 import type { JakartaNow } from "../../lib/jakartaTime";
 import { isOngoing, scheduleDays, scheduleForDay, type ClassType, type ScheduleEntry } from "../../lib/plannerLogic";
 import { PlannerDialog } from "./PlannerDialog";
-import { plannerStore, usePlannerRecords } from "./plannerHooks";
+import { usePlannerRecords } from "./plannerHooks";
+import { addRecord, removeRecord, saveRecord } from "./plannerToast";
 
 const typeLabels: Record<ClassType, string> = { kuliah: "Kuliah", asisten: "Asisten lab", lainnya: "Lainnya" };
 
@@ -20,7 +21,8 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
     if (!editing || !editing.entry.subject.trim()) return;
     const entry = { ...editing.entry, subject: editing.entry.subject.trim(), room: editing.entry.room.trim() };
     if (entry.end <= entry.start) entry.end = entry.start;
-    plannerStore.put("schedule", entry, editing.id);
+    if (editing.id) saveRecord("schedule", entry, editing.id, "Jadwal diperbarui");
+    else addRecord("schedule", entry, `Jadwal ${scheduleDays[entry.day]} ditambahkan`);
     setEditing(null);
   }
 
@@ -117,7 +119,7 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
           onDelete={
             editing.id
               ? () => {
-                  plannerStore.remove(editing.id!);
+                  removeRecord(editing.id!, "Jadwal dihapus");
                   setEditing(null);
                 }
               : undefined
