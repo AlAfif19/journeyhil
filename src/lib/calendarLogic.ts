@@ -19,7 +19,12 @@ export const categoryById = Object.fromEntries(calendarCategories.map((c) => [c.
 >;
 
 export type CalendarEvent = {
+  /** First day. */
   date: string;
+  /** Last day; missing on single-day entries made before ranges existed. */
+  endDate?: string;
+  /** No times: the whole of each day. */
+  allDay?: boolean;
   start: string;
   end: string;
   title: string;

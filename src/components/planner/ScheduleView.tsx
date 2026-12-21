@@ -17,8 +17,7 @@ const emptyInfo: ScheduleInfo = { info: true, nama: "", semester: "", tahun: "",
 
 export function ScheduleView({ now }: { now: JakartaNow }) {
   const records = usePlannerRecords<ScheduleEntry>("schedule");
-  // Sunday opens on Monday's plan.
-  const firstDay = now.weekday <= 5 ? now.weekday : 0;
+  const firstDay = now.weekday;
   const [shownDay, setShownDay] = useState(firstDay);
   const [editing, setEditing] = useState<Editing | null>(null);
   const { readOnly, isShared, nameOf } = useSpaceView();

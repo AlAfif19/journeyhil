@@ -4,7 +4,7 @@ import type { PlannerRecord } from "./plannerStore";
 export type ClassType = "kuliah" | "asisten" | "lainnya";
 
 export type ScheduleEntry = {
-  /** 0 = Senin … 5 = Sabtu */
+  /** 0 = Senin … 6 = Minggu */
   day: number;
   start: string;
   end: string;
@@ -27,7 +27,7 @@ export type HabitEntry = {
   createdAt: string;
 };
 
-export const scheduleDays = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+export const scheduleDays = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 export const weekDays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 export function scheduleForDay(records: PlannerRecord<ScheduleEntry>[], day: number) {
