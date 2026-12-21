@@ -1,0 +1,547 @@
+/* Reading log: lilac sticker boxes with a white die-cut edge on a pale sheet. */
+.planner-sheet.jr-sheet {
+  --j-ink: #2b1e3d;
+  --j-lilac: #e4d7f3;
+  --j-edge: #c7b2e4;
+  --j-purple: #6e4fa3;
+
+  position: relative;
+  border: 0;
+  background: #fbf8ff;
+}
+
+.sticker {
+  position: relative;
+  border: 2px solid var(--j-edge);
+  border-radius: 14px;
+  background: var(--j-lilac);
+  box-shadow: 0 0 0 5px #fff, 0 0 0 6.5px #e6dbf3, 0 6px 14px rgb(43 30 61 / 12%);
+}
+
+.jr-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.jr-border {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.jr-border > img {
+  width: clamp(56px, 8vw, 84px);
+}
+
+.jr-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0.35rem 0.8rem;
+  border: 2px solid var(--j-edge);
+  border-radius: 999px;
+  color: #2b1e3d;
+  background: var(--j-lilac);
+  box-shadow: 0 0 0 4px #fff;
+}
+
+.jr-strip img {
+  width: 44px;
+}
+
+.jr-strip svg:nth-child(3),
+.jr-strip svg:nth-child(5) {
+  color: #8f73c1;
+}
+
+.jr-back {
+  margin-bottom: 0.6rem;
+}
+
+/* List */
+.jr-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.jr-list-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.35rem 1rem;
+  border-radius: 12px 12px 0 0;
+  font-family: Outfit, sans-serif;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--j-ink);
+  background: var(--j-lilac);
+}
+
+.jr-new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.jr-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  max-width: 420px;
+  margin: 2rem auto;
+  text-align: center;
+  color: #5b4a73;
+}
+
+.jr-empty img {
+  width: 110px;
+}
+
+.jr-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 1.2rem;
+  padding: 0.4rem;
+}
+
+.jr-card {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.6rem;
+  border: 2px solid var(--j-edge);
+  border-radius: 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--j-ink);
+  background: var(--j-lilac);
+  box-shadow: 0 0 0 4px #fff, 0 6px 14px rgb(43 30 61 / 12%);
+  cursor: pointer;
+}
+
+.jr-card-cover {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 8px;
+  background:
+    linear-gradient(rgb(199 178 228 / 40%) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, rgb(199 178 228 / 40%) 1px, transparent 1px) 0 0 / 12px 12px,
+    #fbf5ff;
+}
+
+.jr-card-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.jr-card-cover .jr-card-kuromi {
+  width: 60%;
+  height: auto;
+  object-fit: contain;
+}
+
+.jr-card-type {
+  justify-self: start;
+  margin-top: 0.2rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--j-purple);
+}
+
+.jr-card strong {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.jr-card-stars {
+  display: flex;
+  color: var(--j-purple);
+}
+
+.jr-card-meta {
+  font-size: 0.75rem;
+  color: #5b4a73;
+}
+
+/* Sheet */
+.jr-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 0.95fr;
+  grid-template-areas:
+    "cover about side"
+    "dates dates chars"
+    "format format chars"
+    "rate rate quotes"
+    "rate rate quotes";
+  gap: 1.1rem;
+  padding: 0.4rem;
+}
+
+.jr-cover-col {
+  display: grid;
+  grid-area: cover;
+  align-content: start;
+  gap: 1rem;
+}
+
+.jr-cover {
+  position: relative;
+  display: grid !important;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 2px solid var(--j-edge);
+  border-radius: 14px;
+  background:
+    linear-gradient(rgb(199 178 228 / 45%) 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(90deg, rgb(199 178 228 / 45%) 1px, transparent 1px) 0 0 / 14px 14px,
+    #fbf5ff;
+  box-shadow: 0 0 0 5px #fff, 0 0 0 6.5px #e6dbf3;
+  cursor: pointer;
+}
+
+.jr-cover::before {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 34px;
+  height: 20px;
+  background: url("/assets/processed/overlay3d/ribbon-aset.png") center / contain no-repeat;
+  content: "";
+}
+
+.jr-cover span {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--j-purple);
+}
+
+.jr-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.jr-cover input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.jr-cover:focus-within {
+  outline: 2px solid var(--j-purple);
+}
+
+.jr-stars {
+  display: flex;
+  justify-content: space-around;
+  padding: 0.4rem;
+  border-radius: 999px;
+}
+
+.jr-stars button,
+.jr-rate-row button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: var(--j-ink);
+  background: none;
+  cursor: pointer;
+}
+
+.jr-stars svg {
+  fill: #fff;
+}
+
+.jr-stars button[data-on="true"] svg,
+.jr-rate-row button[data-on="true"] svg {
+  fill: var(--j-purple);
+  color: var(--j-purple);
+}
+
+.jr-rate-row button svg {
+  fill: #fff;
+}
+
+.jr-about {
+  display: grid;
+  grid-area: about;
+  align-content: start;
+  gap: 0.8rem;
+}
+
+.jr-side {
+  display: grid;
+  grid-area: side;
+  align-content: start;
+  gap: 0.8rem;
+}
+
+.jr-tab {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.25rem 0.9rem;
+  border: 2px solid var(--j-edge);
+  border-radius: 12px;
+  font-weight: 800;
+  color: var(--j-ink);
+  background: var(--j-lilac);
+  box-shadow: 0 0 0 4px #fff;
+}
+
+.jr-tab-dark {
+  justify-self: center;
+  color: #fff;
+  background: var(--j-purple);
+}
+
+.jr-field {
+  display: grid !important;
+  align-content: start;
+  gap: 0.15rem !important;
+  min-height: 74px;
+  padding: 0.6rem 4.2rem 0.7rem 0.8rem;
+}
+
+.jr-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: Outfit, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--j-ink);
+}
+
+.jr-input {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.jr-sheet .jr-input input,
+.jr-sheet .jr-input textarea {
+  width: 100%;
+  min-height: 0;
+  padding: 0.2rem 0.1rem;
+  border: 0;
+  border-bottom: 1.5px dashed #8f73c1;
+  border-radius: 0;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--j-ink);
+  background: transparent;
+}
+
+.jr-sheet .jr-input textarea {
+  border-bottom: 0;
+  line-height: 1.9;
+  background: repeating-linear-gradient(transparent 0 calc(1.9em - 1.5px), #a993cf calc(1.9em - 1.5px) 1.9em) 0 -0.15em;
+  resize: vertical;
+}
+
+.jr-field-art {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 54px;
+  pointer-events: none;
+}
+
+.jr-field[data-wide="true"] {
+  padding-right: 5.6rem;
+}
+
+.jr-field[data-wide="true"] .jr-field-art {
+  width: 84px;
+}
+
+.jr-dates {
+  display: grid;
+  grid-area: dates;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.jr-chars {
+  grid-area: chars;
+}
+
+.jr-quotes {
+  grid-area: quotes;
+}
+
+.jr-format {
+  display: grid;
+  grid-area: format;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.jr-format img {
+  grid-row: span 2;
+  width: 64px;
+}
+
+.jr-format-title {
+  font-weight: 800;
+}
+
+.jr-format div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.jr-format button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--j-ink);
+  background: #fff;
+  cursor: pointer;
+}
+
+.jr-radio {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--j-ink);
+  border-radius: 50%;
+}
+
+.jr-format button[aria-checked="true"] {
+  border-color: var(--j-purple);
+}
+
+.jr-format button[aria-checked="true"] .jr-radio {
+  background: radial-gradient(circle, var(--j-purple) 0 45%, #fff 50%);
+  border-color: var(--j-purple);
+}
+
+.jr-rate {
+  position: relative;
+  display: grid;
+  grid-area: rate;
+  gap: 0.25rem;
+  padding: 0.8rem 1rem 1rem 1rem;
+}
+
+.jr-rate-row {
+  display: grid;
+  grid-template-columns: 6.5em repeat(5, 30px);
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+}
+
+.jr-rate-row span {
+  font-weight: 800;
+  text-align: right;
+  color: var(--j-ink);
+}
+
+.jr-rate-row button {
+  width: 30px;
+  height: 30px;
+}
+
+.jr-rate-art {
+  position: absolute;
+  bottom: -8px;
+  left: -10px;
+  width: clamp(70px, 9vw, 100px);
+  pointer-events: none;
+}
+
+.jr-sheet button:disabled,
+.jr-sheet input:disabled,
+.jr-sheet textarea:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+@media (max-width: 1080px) {
+  .jr-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "cover about"
+      "side side"
+      "dates dates"
+      "format format"
+      "rate rate"
+      "chars chars"
+      "quotes quotes";
+  }
+
+  .jr-side {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .jr-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "cover"
+      "about"
+      "side"
+      "dates"
+      "format"
+      "rate"
+      "chars"
+      "quotes";
+  }
+
+  .jr-cover-col {
+    grid-template-columns: 1fr;
+    max-width: 260px;
+    justify-self: center;
+  }
+
+  .jr-dates {
+    grid-template-columns: 1fr;
+  }
+
+  .jr-rate-row {
+    grid-template-columns: 5.6em repeat(5, 30px);
+  }
+
+  .jr-rate-art {
+    display: none;
+  }
+
+  .jr-strip svg:nth-child(3),
+  .jr-strip svg:nth-child(5) {
+    display: none;
+  }
+}
