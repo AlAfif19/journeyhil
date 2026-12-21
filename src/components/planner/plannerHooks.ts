@@ -41,7 +41,7 @@ export function useSession() {
       const next = session?.user.email ?? null;
       setEmail(next);
       // Drop what is left of the sign-in link from the address bar.
-      if (next && window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (next && window.location.href.includes("#")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
       if (next === connectedAs) return;
       connectedAs = next;
       // Supabase asks that no other auth call runs inside this callback, so the sync starts just after.
