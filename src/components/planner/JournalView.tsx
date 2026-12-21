@@ -174,8 +174,17 @@ function JournalSheet({ open, onChange, onDone }: SheetProps) {
 
       <div className="jr-grid">
         <div className="jr-cover-col">
-          <label className="jr-cover" data-filled={Boolean(entry.cover)}>
-            {entry.cover ? <img src={entry.cover} alt={`Sampul ${entry.title}`} /> : <span><ImagePlus aria-hidden="true" size={26} />tambah foto</span>}
+          <label className="jr-cover" data-filled={Boolean(entry.cover)} data-readonly={readOnly}>
+            {entry.cover ? (
+              <img src={entry.cover} alt={`Sampul ${entry.title}`} />
+            ) : readOnly ? (
+              <span>belum ada foto</span>
+            ) : (
+              <span>
+                <ImagePlus aria-hidden="true" size={26} />
+                tambah foto
+              </span>
+            )}
             <input type="file" accept="image/*" disabled={readOnly} onChange={(e) => void pickCover(e.target.files?.[0])} />
           </label>
           <Stars value={entry.rating} onChange={(rating) => set({ rating })} readOnly={readOnly} />

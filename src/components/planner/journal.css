@@ -241,9 +241,16 @@
   object-fit: cover;
 }
 
-.jr-cover input {
+/* The file picker stays invisible; the whole cover box is the button. */
+.jr-cover input,
+.jr-sheet .jr-cover input:disabled {
   position: absolute;
-  opacity: 0;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
   pointer-events: none;
 }
 
