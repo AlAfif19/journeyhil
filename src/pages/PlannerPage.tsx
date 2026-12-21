@@ -6,17 +6,18 @@ import { useJakartaNow, useSession } from "../components/planner/plannerHooks";
 import { PlannerToasts } from "../components/planner/plannerToast";
 import { ScheduleView } from "../components/planner/ScheduleView";
 import { TodoView } from "../components/planner/TodoView";
+import { WishlistView } from "../components/planner/WishlistView";
 import "../components/planner/planner.css";
 import { ThemeShell } from "../components/ThemeShell";
 
-type TabId = "jadwal" | "todo" | "habit";
+type TabId = "jadwal" | "todo" | "habit" | "wishlist";
 type Tab = { id: TabId | string; label: string; icon: LucideIcon; soon?: boolean };
 
 const tabs: Tab[] = [
   { id: "jadwal", label: "Jadwal", icon: CalendarDays },
   { id: "todo", label: "To-do", icon: ListChecks },
   { id: "habit", label: "Habit", icon: Repeat },
-  { id: "wishlist", label: "Wishlist", icon: Gift, soon: true },
+  { id: "wishlist", label: "Wishlist", icon: Gift },
   { id: "kalender", label: "Kalender", icon: CalendarRange, soon: true },
   { id: "jurnal", label: "Jurnal", icon: BookHeart, soon: true },
   { id: "catatan", label: "Catatan", icon: StickyNote, soon: true },
@@ -26,7 +27,7 @@ const tabKey = "journeyhil:planner-tab";
 
 function initialTab(): TabId {
   const saved = window.localStorage.getItem(tabKey);
-  return saved === "todo" || saved === "habit" ? saved : "jadwal";
+  return saved === "todo" || saved === "habit" || saved === "wishlist" ? saved : "jadwal";
 }
 
 export default function PlannerPage() {
@@ -74,6 +75,7 @@ export default function PlannerPage() {
             {tab === "jadwal" && <ScheduleView now={now} />}
             {tab === "todo" && <TodoView now={now} />}
             {tab === "habit" && <HabitView now={now} />}
+            {tab === "wishlist" && <WishlistView now={now} />}
           </div>
         </div>
         <PlannerToasts />

@@ -1,0 +1,759 @@
+/* Kuromi purchase-pause planner: white boxes with lilac borders on a pale lilac sheet. */
+.wish-sheet {
+  --w-ink: #2b1e3d;
+  --w-purple: #6e4fa3;
+  --w-lilac: #a38fbe;
+  --w-pale: #e9def6;
+  --w-line: #cdb8e6;
+  --w-pink: #f49ac2;
+
+  position: relative;
+  border-style: solid;
+  border-color: var(--w-pale);
+  background: #faf7fd;
+}
+
+.wish-sheet textarea,
+.wish-sheet input:not([type="checkbox"], [type="radio"]) {
+  width: 100%;
+  min-height: 0;
+  padding: 0.3rem 0.1rem;
+  border: 0;
+  border-bottom: 1.5px dashed var(--w-line);
+  border-radius: 0;
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--w-ink);
+  background:
+    repeating-linear-gradient(transparent 0 calc(1.6em - 1.5px), var(--w-line) calc(1.6em - 1.5px) 1.6em) 0 0.25rem / 100% 1.6em;
+  resize: vertical;
+}
+
+.wish-sheet input:not([type="checkbox"], [type="radio"]) {
+  background: none;
+}
+
+.wish-sheet textarea {
+  line-height: 1.6em;
+}
+
+.wish-sheet textarea:focus-visible,
+.wish-sheet input:focus-visible {
+  outline: 2px solid var(--w-lilac);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Title, like the printable */
+
+.wish-title {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.8rem;
+  text-align: center;
+}
+
+.wish-title h2 {
+  display: grid;
+  margin: 0;
+  line-height: 0.95;
+}
+
+.wish-title-big {
+  font-family: Poppins, Outfit, sans-serif;
+  font-size: clamp(2.8rem, 8vw, 4.8rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #b9a3dc;
+  -webkit-text-stroke: 2px var(--w-purple);
+  paint-order: stroke fill;
+}
+
+.wish-title-small {
+  font-family: Poppins, Outfit, sans-serif;
+  font-size: clamp(1.15rem, 3.4vw, 1.9rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--w-ink);
+}
+
+.wish-pill {
+  padding: 0.25rem 1.6rem;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
+  font-size: clamp(0.9rem, 2.4vw, 1.1rem);
+  color: #fff;
+  background: var(--w-lilac);
+}
+
+.wish-title img {
+  position: absolute;
+  top: 0;
+  width: clamp(70px, 13vw, 130px);
+  pointer-events: none;
+}
+
+.wish-title-left {
+  left: 0;
+}
+
+.wish-title-right {
+  right: 0;
+  transform: rotate(12deg);
+}
+
+.wish-head-line {
+  display: grid;
+  grid-template-columns: auto auto auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 640px;
+  margin: 0 auto 1.1rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.wish-head-line svg {
+  color: var(--w-lilac);
+}
+
+.wish-head-line input {
+  font-weight: 600;
+  text-transform: none;
+}
+
+.wish-back {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 0.4rem;
+}
+
+/* The eight boxes */
+
+.wish-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.wish-box {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.9rem 1rem 1rem;
+  border: 2px solid var(--w-line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.wish-box[data-wide="true"] {
+  grid-column: span 2;
+}
+
+.wish-box h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-right: 2.4rem;
+  font-family: Outfit, sans-serif;
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: var(--w-purple);
+}
+
+.wish-number {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  flex: 0 0 auto;
+  padding-bottom: 3px;
+  font-size: 1rem;
+  color: #fff;
+  background: var(--w-purple);
+  clip-path: path("M17 31 C17 31 1 21 1 10.5 C1 5 5 1 9.5 1 C13 1 15.5 3 17 6 C18.5 3 21 1 24.5 1 C29 1 33 5 33 10.5 C33 21 17 31 17 31 Z");
+}
+
+.wish-deco {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.7rem;
+}
+
+.wish-deco img {
+  width: 34px;
+}
+
+.wish-deco-skull {
+  display: block;
+  width: 30px;
+  height: 28px;
+  border-radius: 50% 50% 40% 40%;
+  background:
+    radial-gradient(circle at 35% 45%, #fff 0 3.5px, transparent 4px),
+    radial-gradient(circle at 65% 45%, #fff 0 3.5px, transparent 4px),
+    var(--w-pink);
+}
+
+.wish-box label,
+.wish-q {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--w-ink);
+}
+
+.wish-inner {
+  position: relative;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.7rem;
+  border: 2px solid var(--w-pale);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.wish-note {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: #5b4a73;
+}
+
+.wish-inline {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+  font-size: 0.9rem;
+}
+
+.wish-inline input {
+  width: auto !important;
+}
+
+/* Stars, ticks and choices */
+
+.wish-stars {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.wish-stars button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  color: var(--w-lilac);
+  background: none;
+  cursor: pointer;
+}
+
+.wish-stars svg {
+  width: 36px;
+  height: 36px;
+  fill: #f1e9fa;
+}
+
+.wish-stars button[data-on="true"] svg {
+  fill: var(--w-lilac);
+  color: var(--w-purple);
+}
+
+.wish-stars span {
+  position: absolute;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--w-purple);
+}
+
+.wish-stars button[data-on="true"] span {
+  color: #fff;
+}
+
+.wish-checks {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.wish-check {
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+.wish-check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wish-box-check {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: 1.8px solid var(--w-ink);
+  border-radius: 3px;
+  background: #fff;
+}
+
+.wish-check input:checked + .wish-box-check,
+.wish-leanings button[aria-checked="true"] .wish-box-check {
+  border-color: var(--w-purple);
+  background: var(--w-purple) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+
+.wish-check input:focus-visible + .wish-box-check {
+  outline: 2px solid var(--w-pink);
+  outline-offset: 2px;
+}
+
+.wish-check-text {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.wish-line-input {
+  flex: 1;
+}
+
+.wish-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.wish-icons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 36px;
+  padding: 0 0.65rem;
+  border: 2px solid var(--w-pale);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--w-ink);
+  background: #fff;
+  cursor: pointer;
+}
+
+.wish-icons [data-kind="ya"] svg {
+  color: var(--w-lilac);
+  fill: var(--w-lilac);
+}
+
+.wish-icons [data-kind="mungkin"] svg {
+  color: var(--w-pink);
+  fill: var(--w-pink);
+}
+
+.wish-icons [data-kind="tidak"] svg {
+  color: var(--w-ink);
+  fill: var(--w-ink);
+}
+
+.wish-icons button[aria-checked="true"] {
+  border-color: var(--w-purple);
+  background: var(--w-pale);
+}
+
+/* Box pictures */
+
+.wish-inner-peek {
+  padding-top: 1.6rem;
+  margin-top: 1.4rem;
+}
+
+.wish-peek {
+  position: absolute;
+  top: -44px;
+  right: 10px;
+  width: 78px;
+}
+
+.wish-wait {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.wish-wait-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: clamp(80px, 9vw, 110px);
+}
+
+.wish-shelf {
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  align-items: end;
+}
+
+.wish-shelf img {
+  width: 64px;
+}
+
+.wish-shelf span {
+  height: 56px;
+  border-radius: 6px 6px 0 0;
+  background:
+    linear-gradient(90deg, #c9b3e6 0 8%, #fff 8% 10%, #b49ad8 10% 18%, #fff 18% 20%, #d8c6ee 20% 28%, transparent 28%) 12% 22% / 70% 46% no-repeat,
+    linear-gradient(#e2d5f2, #c9b3e6);
+}
+
+/* Price table */
+
+.wish-table {
+  display: grid;
+  overflow: hidden;
+  border: 2px solid var(--w-pale);
+  border-radius: 10px;
+}
+
+.wish-table > div {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 0.85fr 1fr;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.4rem;
+  border-top: 1.5px solid var(--w-pale);
+}
+
+.wish-table > .wish-table-head {
+  border-top: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #f3ecfb;
+}
+
+.wish-sheet .wish-table input {
+  font-size: 0.8rem;
+}
+
+.wish-table [role="cell"] {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.wish-table [data-best="true"] {
+  color: #b0245c;
+}
+
+.wish-best img {
+  width: 32px;
+  margin-left: auto;
+}
+
+/* 7: four Kuromi cards */
+
+.wish-leanings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.wish-leanings button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  gap: 0.25rem 0.4rem;
+  padding: 0.6rem;
+  border: 2px dashed var(--w-line);
+  border-radius: 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--w-ink);
+  background: #fff;
+  cursor: pointer;
+}
+
+.wish-leanings button[aria-checked="true"] {
+  border-style: solid;
+  border-color: var(--w-purple);
+  background: #f5effc;
+}
+
+.wish-leanings img {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+}
+
+.wish-leanings .wish-box-check {
+  align-self: center;
+}
+
+.wish-leanings strong {
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--w-purple);
+}
+
+.wish-leanings span:last-child {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+/* 8 */
+
+.wish-final {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wish-final img {
+  width: clamp(90px, 10vw, 120px);
+}
+
+.wish-final .wish-check-text {
+  font-weight: 800;
+}
+
+/* Bottom strip */
+
+.wish-bottom {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+
+.wish-bottom label {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 1rem;
+  border: 2px solid var(--w-line);
+  border-radius: 14px;
+  font-size: 0.9rem;
+  background: #fff;
+}
+
+.wish-saved {
+  display: grid;
+  align-content: center;
+  gap: 0.2rem;
+  max-width: 220px;
+  padding: 0.7rem 1rem;
+  border: 2px dashed var(--w-lilac);
+  border-radius: 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #fff;
+}
+
+.wish-saved strong {
+  font-size: 1.15rem;
+  color: var(--w-purple);
+}
+
+.wish-footer {
+  margin-top: 0.9rem !important;
+  font-size: 0.82rem;
+  text-align: center;
+  color: var(--w-purple);
+}
+
+.wish-actions {
+  position: sticky;
+  bottom: 74px;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.6rem;
+  border-radius: 999px;
+  background: rgb(250 247 253 / 92%);
+  box-shadow: 0 8px 24px rgb(43 30 61 / 18%);
+}
+
+.wish-actions .planner-button-quiet {
+  margin-right: auto;
+}
+
+/* List of wishes */
+
+.wish-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.2rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.wish-summary strong {
+  color: var(--w-purple);
+}
+
+.wish-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  max-width: 420px;
+  margin: 1.5rem auto;
+  text-align: center;
+  color: #5b4a73;
+}
+
+.wish-empty img {
+  width: 110px;
+}
+
+.wish-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.8rem;
+}
+
+.wish-card {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.9rem 0.9rem 0.9rem 5.2rem;
+  border: 2px solid var(--w-line);
+  border-radius: 16px;
+  font: inherit;
+  text-align: left;
+  color: var(--w-ink);
+  background: #fff;
+  cursor: pointer;
+}
+
+.wish-card:hover {
+  border-color: var(--w-lilac);
+}
+
+.wish-card img {
+  position: absolute;
+  top: 50%;
+  left: 0.6rem;
+  width: 4.2rem;
+  transform: translateY(-50%);
+}
+
+.wish-card strong {
+  font-size: 1.02rem;
+  overflow-wrap: anywhere;
+}
+
+.wish-card-stars {
+  display: flex;
+  color: var(--w-purple);
+}
+
+.wish-chip {
+  justify-self: start;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--w-purple);
+  background: var(--w-pale);
+}
+
+.wish-card[data-status="siap"] .wish-chip {
+  color: #fff;
+  background: #c0306d;
+}
+
+.wish-card[data-status="dilewati"] .wish-chip,
+.wish-card[data-status="dipinjam"] .wish-chip {
+  color: #fff;
+  background: var(--w-purple);
+}
+
+.wish-card-meta {
+  font-size: 0.78rem;
+  color: #6f5e88;
+}
+
+/* Tablets: two boxes per row */
+@media (max-width: 1080px) {
+  .wish-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wish-box[data-wide="true"] {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Phones: one box per row, the same order as the printable */
+@media (max-width: 640px) {
+  .wish-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Kuromi and the bow sit in the corners above the title instead of over it. */
+  .wish-title {
+    padding-top: 52px;
+  }
+
+  .wish-title img {
+    width: 56px;
+  }
+
+  .wish-head-line {
+    grid-template-columns: auto 1fr;
+  }
+
+  .wish-head-line > svg {
+    display: none;
+  }
+
+  .wish-head-line label,
+  .wish-head-line input {
+    grid-column: 1 / -1;
+  }
+
+  .wish-leanings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wish-table > div {
+    grid-template-columns: 1.3fr 1fr 0.85fr 1fr;
+    padding: 0.3rem;
+  }
+
+  .wish-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wish-saved {
+    max-width: none;
+  }
+
+  .wish-actions {
+    bottom: 70px;
+  }
+}
