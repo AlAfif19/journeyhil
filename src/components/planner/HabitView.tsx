@@ -3,8 +3,8 @@ import { useState, type FormEvent } from "react";
 import { addDays, formatShortDate, type JakartaNow } from "../../lib/jakartaTime";
 import { streak, toggleCheck, weekDates, weekDays, type HabitEntry } from "../../lib/plannerLogic";
 import { PlannerDialog } from "./PlannerDialog";
-import { plannerArt, PrintHead } from "./printables";
-import { plannerStore, usePlannerRecords } from "./plannerHooks";
+import { Author, plannerArt, PrintHead } from "./printables";
+import { plannerStore, usePlannerRecords, useSpaceView } from "./plannerHooks";
 import { addRecord, removeRecord, saveRecord } from "./plannerToast";
 
 type Editing = { id: string; entry: HabitEntry };
@@ -14,6 +14,7 @@ export function HabitView({ now }: { now: JakartaNow }) {
   const [name, setName] = useState("");
   const [weekOf, setWeekOf] = useState(now.date);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const { readOnly, isShared, nameOf } = useSpaceView();
   const dates = weekDates(weekOf);
   const sorted = [...records].sort((a, b) => a.data.createdAt.localeCompare(b.data.createdAt));
 
@@ -71,9 +72,11 @@ export function HabitView({ now }: { now: JakartaNow }) {
           <div className="habit-row" role="row" key={record.id}>
             <span role="rowheader" className="habit-name">
               {record.data.name}
+              {isShared && <Author name={nameOf(record.createdBy)} />}
               <button
                 type="button"
                 className="planner-icon-button"
+                hidden={readOnly}
                 aria-label={`Ubah habit ${record.data.name}`}
                 onClick={() => setEditing({ id: record.id, entry: record.data })}
               >
@@ -90,7 +93,7 @@ export function HabitView({ now }: { now: JakartaNow }) {
                     aria-pressed={done}
                     aria-label={`${record.data.name}, ${weekDays[index]} ${formatShortDate(date)}`}
                     data-today={date === now.date}
-                    disabled={date > now.date}
+                    disabled={readOnly || date > now.date}
                     onClick={() => plannerStore.put("habit", toggleCheck(record.data, date), record.id)}
                   />
                 </span>
@@ -104,12 +107,14 @@ export function HabitView({ now }: { now: JakartaNow }) {
       </div>
       {sorted.length === 0 && <p className="planner-empty">tambahkan habit pertama, misalnya minum air 8 gelas</p>}
 
+      {!readOnly && (
       <form className="todo-add" onSubmit={add}>
         <input aria-label="Habit baru" placeholder="habit baru…" value={name} onChange={(e) => setName(e.target.value)} />
         <button type="submit" className="planner-button" aria-label="Tambah habit">
           <Plus aria-hidden="true" size={18} />
         </button>
       </form>
+      )}
       <div className="print-corners" aria-hidden="true">
         <img src={plannerArt.sit} alt="" loading="lazy" />
         <img src={plannerArt.doll} alt="" loading="lazy" />

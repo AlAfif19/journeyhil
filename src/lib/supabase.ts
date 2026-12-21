@@ -14,7 +14,7 @@ export const supabase: SupabaseClient | null =
       })
     : null;
 
-type Row = { id: string; kind: PlannerKind; data: unknown; deleted: boolean; updated_at: string };
+type Row = { id: string; kind: PlannerKind; data: unknown; deleted: boolean; updated_at: string; space: string; created_by: string | null };
 
 const toRecord = (row: Row): PlannerRecord => ({
   id: row.id,
@@ -22,17 +22,34 @@ const toRecord = (row: Row): PlannerRecord => ({
   data: row.data,
   deleted: row.deleted,
   updatedAt: new Date(row.updated_at).toISOString(),
+  space: row.space,
+  createdBy: row.created_by ?? undefined,
 });
+
+/** The two members and their names; only a signed-in member can read this list. */
+export async function fetchMembers(client: SupabaseClient) {
+  const { data, error } = await client.from("allowed_members").select("email, display_name");
+  if (error || !data) return [];
+  return (data as { email: string; display_name: string | null }[]).map((m) => ({ email: m.email, name: m.display_name ?? m.email.split("@")[0] }));
+}
 
 export function supabaseRemote(client: SupabaseClient): RemoteStore {
   return {
     async pull() {
-      const { data, error } = await client.from("planner_items").select("id, kind, data, deleted, updated_at");
+      const { data, error } = await client.from("planner_items").select("id, kind, data, deleted, updated_at, space, created_by");
       if (error) throw error;
       return (data as Row[]).map(toRecord);
     },
     async push(records) {
-      const rows = records.map((r) => ({ id: r.id, kind: r.kind, data: r.data, deleted: r.deleted, updated_at: r.updatedAt }));
+      const rows = records.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        data: r.data,
+        deleted: r.deleted,
+        updated_at: r.updatedAt,
+        space: r.space ?? "bareng",
+        created_by: r.createdBy ?? null,
+      }));
       const { error } = await client.from("planner_items").upsert(rows, { onConflict: "id" });
       if (error) throw error;
     },

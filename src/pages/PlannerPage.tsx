@@ -1,9 +1,9 @@
-import { ArrowLeft, BookHeart, CalendarDays, CalendarRange, Gift, ListChecks, Repeat, StickyNote, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Eye, HeartHandshake, UserRound, BookHeart, CalendarDays, CalendarRange, Gift, ListChecks, Repeat, StickyNote, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { AuthBar } from "../components/planner/AuthBar";
 import { CalendarView } from "../components/planner/CalendarView";
 import { HabitView } from "../components/planner/HabitView";
-import { useJakartaNow, useSession } from "../components/planner/plannerHooks";
+import { plannerStore, useJakartaNow, useSession, useSpaceView } from "../components/planner/plannerHooks";
 import { PlannerToasts } from "../components/planner/plannerToast";
 import { ScheduleView } from "../components/planner/ScheduleView";
 import { TodoView } from "../components/planner/TodoView";
@@ -56,6 +56,8 @@ export default function PlannerPage() {
           <AuthBar email={email} />
         </header>
 
+        {email && <SpaceSwitch />}
+
         <div className="planner-panel">
           <nav className="planner-menu" aria-label="Pilih planner">
             {tabs.map(({ id, label, icon: Icon, soon }) => (
@@ -83,5 +85,37 @@ export default function PlannerPage() {
         <PlannerToasts />
       </main>
     </ThemeShell>
+  );
+}
+
+/** Your own planner, your partner's (read only) and the one you write together. */
+function SpaceSwitch() {
+  const { view, readOnly } = useSpaceView();
+  const { partner } = plannerStore.identity;
+  const partnerName = plannerStore.members.find((m) => m.email === partner)?.name ?? "pasangan";
+  const options = [
+    { id: "mine" as const, label: "Punyaku", icon: UserRound },
+    { id: "partner" as const, label: `Punya ${partnerName}`, icon: Eye },
+    { id: "bareng" as const, label: "Bareng ♥", icon: HeartHandshake },
+  ];
+
+  return (
+    <div className="planner-spaces">
+      <div className="planner-space-switch" role="group" aria-label="Pilih planner">
+        {options.map(({ id, label, icon: Icon }) => (
+          <button key={id} type="button" aria-pressed={view === id} disabled={id === "partner" && !partner} onClick={() => plannerStore.setView(id)}>
+            <Icon aria-hidden="true" size={16} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="planner-space-note" aria-live="polite">
+        {readOnly
+          ? `Kamu sedang melihat planner ${partnerName}. Hanya bisa dilihat, tidak bisa diubah.`
+          : view === "bareng"
+            ? "Planner bareng: kalian berdua bisa mengisi, dan setiap entri ditandai siapa yang menulis."
+            : "Planner pribadimu. Pasangan bisa melihat, tapi tidak bisa mengubah."}
+      </p>
+    </div>
   );
 }

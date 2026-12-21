@@ -1,14 +1,29 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { jakartaNow } from "../../lib/jakartaTime";
-import { browserStorage, PlannerStore, type PlannerKind } from "../../lib/plannerStore";
-import { supabase, supabaseRemote } from "../../lib/supabase";
+import { browserStorage, PlannerStore, SHARED_SPACE, type PlannerKind } from "../../lib/plannerStore";
+import { fetchMembers, supabase, supabaseRemote } from "../../lib/supabase";
 
 export const plannerStore = new PlannerStore(browserStorage());
 
 export function usePlannerRecords<T>(kind: PlannerKind) {
   const records = useSyncExternalStore(plannerStore.subscribe, plannerStore.getRecords);
+  const view = useSyncExternalStore(plannerStore.subscribe, plannerStore.getView);
+  const space = plannerStore.space;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => plannerStore.list<T>(kind), [records, kind]);
+  return useMemo(() => plannerStore.list<T>(kind, space), [records, kind, view, space]);
+}
+
+/** What is on screen and whether it can be changed, plus a way to name who wrote an entry. */
+export function useSpaceView() {
+  const view = useSyncExternalStore(plannerStore.subscribe, plannerStore.getView);
+  useSyncExternalStore(plannerStore.subscribe, () => plannerStore.members);
+  const members = plannerStore.members;
+  return {
+    view,
+    readOnly: !plannerStore.canWrite,
+    isShared: plannerStore.space === SHARED_SPACE,
+    nameOf: (email?: string) => members.find((m) => m.email === email)?.name ?? "kamu",
+  };
 }
 
 export function useSyncState() {
@@ -45,9 +60,14 @@ export function useSession() {
       if (next === connectedAs) return;
       connectedAs = next;
       // Supabase asks that no other auth call runs inside this callback, so the sync starts just after.
-      window.setTimeout(() => {
-        if (next) void plannerStore.connect(supabaseRemote(client));
-        else plannerStore.disconnect();
+      window.setTimeout(async () => {
+        if (next) {
+          plannerStore.setIdentity(next, await fetchMembers(client));
+          void plannerStore.connect(supabaseRemote(client));
+        } else {
+          plannerStore.disconnect();
+          plannerStore.setIdentity(null);
+        }
       }, 0);
     });
 

@@ -25,16 +25,19 @@ export function notify(message: string, undo?: () => void) {
 }
 
 export function addRecord<T>(kind: PlannerKind, data: T, message: string) {
+  if (!plannerStore.canWrite) return;
   plannerStore.put(kind, data);
   notify(message);
 }
 
 export function saveRecord<T>(kind: PlannerKind, data: T, id: string, message: string) {
+  if (!plannerStore.canWrite) return;
   plannerStore.put(kind, data, id);
   notify(message);
 }
 
 export function removeRecord(id: string, message: string) {
+  if (!plannerStore.canWrite) return;
   const before = plannerStore.get(id);
   plannerStore.remove(id);
   notify(message, before ? () => plannerStore.put(before.kind, before.data, id) : undefined);

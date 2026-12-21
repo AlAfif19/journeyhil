@@ -154,6 +154,45 @@ describe("PlannerStore", () => {
     expect(store.get(id)?.data).toEqual({ text: "jangan hilang" });
   });
 
+  it("keeps each member's planner, the partner's read only, and a shared one", async () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T08:00:00Z"), newId);
+    const before = store.put("todo", { text: "ditulis sebelum login" });
+    const members = [
+      { email: "a@x.id", name: "Alafif" },
+      { email: "h@x.id", name: "Hilfia" },
+    ];
+    const remote = fakeRemote([
+      { id: "h1", kind: "todo", data: { text: "punya Hilfia" }, deleted: false, updatedAt: "2026-12-21T07:00:00Z", space: "h@x.id", createdBy: "h@x.id" },
+      { id: "b1", kind: "todo", data: { text: "rencana bareng" }, deleted: false, updatedAt: "2026-12-21T07:00:00Z", space: "bareng", createdBy: "h@x.id" },
+    ]);
+
+    store.setIdentity("a@x.id", members);
+    await store.connect(remote);
+    expect(store.list("todo").map((r) => r.id)).toEqual([before]);
+    expect(remote.table.get(before)?.space).toBe("a@x.id");
+
+    store.setView("partner");
+    expect(store.list("todo").map((r) => r.id)).toEqual(["h1"]);
+    expect(store.canWrite).toBe(false);
+    store.put("todo", { text: "coba ubah" }, "h1");
+    store.remove("h1");
+    expect(store.get("h1")?.data).toEqual({ text: "punya Hilfia" });
+
+    store.setView("bareng");
+    const mine = store.put("todo", { text: "tambahan Alafif" });
+    store.put("todo", { text: "rencana bareng, diubah Alafif" }, "b1");
+    await flushTasks();
+    expect(store.list("todo")).toHaveLength(2);
+    expect(store.get(mine)).toMatchObject({ space: "bareng", createdBy: "a@x.id" });
+    expect(store.get("b1")).toMatchObject({ space: "bareng", createdBy: "h@x.id" });
+  });
+
+  it("shows only your own planner when signed out", () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T08:00:00Z"), newId);
+    store.setView("bareng");
+    expect(store.getView()).toBe("mine");
+  });
+
   it("recovers from a corrupted saved copy", () => {
     const storage = memoryStorage();
     storage.value = "{not json";

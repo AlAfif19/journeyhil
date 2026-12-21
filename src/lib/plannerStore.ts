@@ -6,7 +6,18 @@ export type PlannerRecord<T = unknown> = {
   data: T;
   deleted: boolean;
   updatedAt: string;
+  /** "bareng" for the shared planner, otherwise the owner's email ("local" before signing in). */
+  space?: string;
+  /** Email of whoever first wrote it. */
+  createdBy?: string;
 };
+
+/** Which planner is on screen: your own, your partner's (read only) or the shared one. */
+export type PlannerView = "mine" | "partner" | "bareng";
+export type Member = { email: string; name: string };
+
+export const LOCAL_SPACE = "local";
+export const SHARED_SPACE = "bareng";
 
 /** Where the planner keeps its own copy, so it works offline and before signing in. */
 export type RecordStorage = {
@@ -80,14 +91,69 @@ export class PlannerStore {
   /** Returns the same array until something changes, as React's useSyncExternalStore expects. */
   getRecords = () => this.snapshot.records;
 
+  private me = LOCAL_SPACE;
+  private partner: string | null = null;
+  private memberList: Member[] = [];
+  private currentView: PlannerView = "mine";
+
+  getView = () => this.currentView;
+
+  get members() {
+    return this.memberList;
+  }
+
+  get identity() {
+    return { me: this.me, partner: this.partner };
+  }
+
+  /** The stored space name for what is on screen. */
+  get space() {
+    if (this.currentView === "bareng") return SHARED_SPACE;
+    if (this.currentView === "partner") return this.partner ?? this.me;
+    return this.me;
+  }
+
+  get canWrite() {
+    return this.currentView !== "partner";
+  }
+
+  setView(view: PlannerView) {
+    if (view === this.currentView || (view !== "mine" && this.me === LOCAL_SPACE)) return;
+    this.currentView = view;
+    this.emit();
+  }
+
+  /** Called on sign-in and sign-out. What was written before signing in becomes the member's own. */
+  setIdentity(me: string | null, members: Member[] = []) {
+    this.me = me ?? LOCAL_SPACE;
+    this.memberList = members;
+    this.partner = me ? (members.find((m) => m.email !== me)?.email ?? null) : null;
+    if (!me) this.currentView = "mine";
+
+    if (me) {
+      let records = this.snapshot.records;
+      let dirty = this.snapshot.dirty;
+      for (const record of Object.values(records)) {
+        if ((record.space ?? LOCAL_SPACE) !== LOCAL_SPACE) continue;
+        records = { ...records, [record.id]: { ...record, space: me, createdBy: me } };
+        if (!dirty.includes(record.id)) dirty = [...dirty, record.id];
+      }
+      if (records !== this.snapshot.records) {
+        this.commit({ records, dirty });
+        return;
+      }
+    }
+    this.emit();
+  }
+
   get(id: string): PlannerRecord | undefined {
     const record = this.snapshot.records[id];
     return record && !record.deleted ? record : undefined;
   }
 
-  list<T>(kind: PlannerKind): PlannerRecord<T>[] {
+  list<T>(kind: PlannerKind, space = this.space): PlannerRecord<T>[] {
     return Object.values(this.snapshot.records).filter(
-      (record): record is PlannerRecord<T> => record.kind === kind && !record.deleted,
+      (record): record is PlannerRecord<T> => record.kind === kind && !record.deleted && (record.space ?? LOCAL_SPACE) === space,
     );
   }
 
@@ -98,14 +164,25 @@ export class PlannerStore {
 
   put<T>(kind: PlannerKind, data: T, id?: string) {
     const recordId = id ?? this.newId();
-    const record: PlannerRecord<T> = { id: recordId, kind, data, deleted: false, updatedAt: this.stamp(recordId) };
+    if (!this.canWrite) return recordId;
+    const current = this.snapshot.records[recordId];
+    const record: PlannerRecord<T> = {
+      id: recordId,
+      kind,
+      data,
+      deleted: false,
+      updatedAt: this.stamp(recordId),
+      // An edit keeps the entry where it is and who wrote it.
+      space: current?.space ?? this.space,
+      createdBy: current?.createdBy ?? this.me,
+    };
     this.applyLocal(record);
     return record.id;
   }
 
   remove(id: string) {
     const current = this.snapshot.records[id];
-    if (!current) return;
+    if (!current || !this.canWrite) return;
     this.applyLocal({ ...current, deleted: true, updatedAt: this.stamp(id) });
   }
 

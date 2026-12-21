@@ -3,16 +3,15 @@ import { useState } from "react";
 import type { JakartaNow } from "../../lib/jakartaTime";
 import { isOngoing, scheduleDays, scheduleForDay, type ClassType, type ScheduleEntry } from "../../lib/plannerLogic";
 import { PlannerDialog } from "./PlannerDialog";
-import { plannerStore, usePlannerRecords } from "./plannerHooks";
-import { BlurField, plannerArt } from "./printables";
+import { plannerStore, usePlannerRecords, useSpaceView } from "./plannerHooks";
+import { Author, BlurField, fixedIdFor, plannerArt } from "./printables";
 import { addRecord, notify, removeRecord, saveRecord } from "./plannerToast";
 
 const typeLabels: Record<ClassType, string> = { kuliah: "Kuliah", asisten: "Asisten lab", lainnya: "Lainnya" };
 
 type Editing = { id?: string; entry: ScheduleEntry };
 
-/** Name, semester, notes and reminders: one shared entry with a fixed id, next to the classes. */
-export const SCHEDULE_INFO_ID = "6a75726e-6579-4869-8c00-6a6164776131";
+/** Name, semester, notes and reminders: one entry per planner with a fixed id, next to the classes. */
 type ScheduleInfo = { info: true; nama: string; semester: string; tahun: string; catatan: string; ingat: string[] };
 const emptyInfo: ScheduleInfo = { info: true, nama: "", semester: "", tahun: "", catatan: "", ingat: ["", "", "", ""] };
 
@@ -22,11 +21,13 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
   const firstDay = now.weekday <= 5 ? now.weekday : 0;
   const [shownDay, setShownDay] = useState(firstDay);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const infoRecord = records.find((record) => record.id === SCHEDULE_INFO_ID);
+  const { readOnly, isShared, nameOf } = useSpaceView();
+  const infoId = fixedIdFor(plannerStore.space, "jadwal-info");
+  const infoRecord = records.find((record) => record.id === infoId);
   const info: ScheduleInfo = { ...emptyInfo, ...(infoRecord?.data as unknown as Partial<ScheduleInfo>) };
 
   function saveInfo(patch: Partial<ScheduleInfo>) {
-    plannerStore.put("schedule", { ...info, ...patch }, SCHEDULE_INFO_ID);
+    plannerStore.put("schedule", { ...info, ...patch }, infoId);
     notify("Catatan jadwal disimpan");
   }
 
@@ -68,7 +69,7 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
             <label key={key}>
               {label}
               <span aria-hidden="true">:</span>
-              <BlurField label={label} value={info[key]} onCommit={(value) => saveInfo({ [key]: value })} />
+              <BlurField label={label} value={info[key]} disabled={readOnly} onCommit={(value) => saveInfo({ [key]: value })} />
             </label>
           ))}
         </div>
@@ -108,7 +109,7 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
                         className="schedule-card"
                         data-type={record.data.type}
                         data-now={ongoing}
-                        onClick={() => setEditing({ id: record.id, entry: record.data })}
+                        onClick={() => !readOnly && setEditing({ id: record.id, entry: record.data })}
                       >
                         <span className="schedule-time">
                           {record.data.start}–{record.data.end}
@@ -121,12 +122,14 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
                             {record.data.room}
                           </span>
                         )}
+                        {isShared && <Author name={nameOf(record.createdBy)} />}
                       </button>
                     </li>
                   );
                 })}
               </ul>
               {entries.length === 0 && <p className="planner-empty">kosong, waktunya istirahat</p>}
+              {!readOnly && (
               <button
                 type="button"
                 className="planner-add"
@@ -135,6 +138,7 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
                 <Plus aria-hidden="true" size={15} />
                 tambah
               </button>
+              )}
             </div>
           );
         })}
@@ -144,7 +148,7 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
         <img className="jadwal-corner" src={plannerArt.sit} alt="" aria-hidden="true" loading="lazy" />
         <div className="jadwal-box">
           <h3>Catatan</h3>
-          <BlurField label="Catatan" multiline value={info.catatan} onCommit={(value) => saveInfo({ catatan: value })} />
+          <BlurField label="Catatan" multiline disabled={readOnly} value={info.catatan} onCommit={(value) => saveInfo({ catatan: value })} />
         </div>
         <div className="jadwal-box">
           <h3>Jangan lupa!</h3>
@@ -153,6 +157,7 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
               <li key={index}>
                 <BlurField
                   label={`Jangan lupa ${index + 1}`}
+                  disabled={readOnly}
                   value={line}
                   onCommit={(value) => saveInfo({ ingat: info.ingat.map((old, i) => (i === index ? value : old)) })}
                 />

@@ -20,8 +20,9 @@ import {
   type WishReason,
   type WishStatus,
 } from "../../lib/wishLogic";
-import { usePlannerRecords } from "./plannerHooks";
+import { usePlannerRecords, useSpaceView } from "./plannerHooks";
 import { addRecord, removeRecord, saveRecord } from "./plannerToast";
+import { Author } from "./printables";
 import "./wishlist.css";
 
 const art = {
@@ -98,6 +99,7 @@ type Open = { id?: string; draft: WishEntry; saved: string };
 export function WishlistView({ now }: { now: JakartaNow }) {
   const records = usePlannerRecords<WishEntry>("wish");
   const [open, setOpen] = useState<Open | null>(null);
+  const { readOnly, isShared, nameOf } = useSpaceView();
 
   if (open) {
     return <WishSheet now={now} open={open} onChange={(draft) => setOpen({ ...open, draft })} onDone={() => setOpen(null)} />;
@@ -127,10 +129,12 @@ export function WishlistView({ now }: { now: JakartaNow }) {
         <span>
           hemat <strong>{formatRupiah(saved)}</strong>
         </span>
-        <button type="button" className="planner-button" onClick={() => start()}>
-          <Plus aria-hidden="true" size={17} />
-          Tambah barang
-        </button>
+        {!readOnly && (
+          <button type="button" className="planner-button" onClick={() => start()}>
+            <Plus aria-hidden="true" size={17} />
+            Tambah barang
+          </button>
+        )}
       </div>
 
       {sorted.length === 0 ? (
@@ -148,6 +152,7 @@ export function WishlistView({ now }: { now: JakartaNow }) {
                 <button type="button" className="wish-card" data-status={status.kind} onClick={() => start(record)}>
                   <img src={statusArt[status.kind]} alt="" aria-hidden="true" loading="lazy" />
                   <strong>{record.data.item}</strong>
+                  {isShared && <Author name={nameOf(record.createdBy)} />}
                   <span className="wish-card-stars" aria-label={`Seberapa mau: ${record.data.want} dari 5`}>
                     {Array.from({ length: 5 }, (_, i) => (
                       <Star key={i} aria-hidden="true" size={13} fill={i < record.data.want ? "currentColor" : "none"} />
@@ -186,6 +191,7 @@ function WishTitle() {
 type SheetProps = { now: JakartaNow; open: Open; onChange: (draft: WishEntry) => void; onDone: () => void };
 
 function WishSheet({ now, open, onChange, onDone }: SheetProps) {
+  const { readOnly } = useSpaceView();
   const wish = open.draft;
   const set = (patch: Partial<WishEntry>) => onChange({ ...wish, ...patch });
   const best = bestPrice(wish.prices);
@@ -193,7 +199,7 @@ function WishSheet({ now, open, onChange, onDone }: SheetProps) {
   const saved = savedBy(wish);
 
   function leave() {
-    if (isDirty && !window.confirm("Perubahan belum disimpan. Tetap keluar?")) return;
+    if (isDirty && !readOnly && !window.confirm("Perubahan belum disimpan. Tetap keluar?")) return;
     onDone();
   }
 
@@ -435,7 +441,7 @@ function WishSheet({ now, open, onChange, onDone }: SheetProps) {
           <strong>{saved ? formatRupiah(saved) : "–"}</strong>
         </p>
       </div>
-      <div className="wish-actions">
+      <div className="wish-actions" hidden={readOnly}>
         {open.id && (
           <button
             type="button"

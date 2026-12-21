@@ -15,13 +15,13 @@ import {
 import { addDays, type JakartaNow } from "../../lib/jakartaTime";
 import { weekDates, weekDays, type ScheduleEntry } from "../../lib/plannerLogic";
 import { PlannerDialog } from "./PlannerDialog";
-import { usePlannerRecords } from "./plannerHooks";
+import { usePlannerRecords, useSpaceView } from "./plannerHooks";
 import { addRecord, removeRecord, saveRecord } from "./plannerToast";
 import { plannerArt } from "./printables";
 import "./calendar.css";
 
 type Editing = { id?: string; entry: CalendarEvent };
-type Block = { id: string; title: string; start: string; end: string; category: CalendarCategory; fromSchedule: boolean };
+type Block = { id: string; title: string; start: string; end: string; category: CalendarCategory; fromSchedule: boolean; by?: string };
 
 const hours = Array.from({ length: lastHour - firstHour }, (_, i) => firstHour + i);
 const monthDay = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -31,6 +31,7 @@ export function CalendarView({ now }: { now: JakartaNow }) {
   const classes = usePlannerRecords<ScheduleEntry>("schedule");
   const [weekOf, setWeekOf] = useState(now.date);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const { readOnly, isShared, nameOf } = useSpaceView();
   const scrollRef = useRef<HTMLDivElement>(null);
   const dates = weekDates(weekOf);
 
@@ -44,7 +45,7 @@ export function CalendarView({ now }: { now: JakartaNow }) {
   function blocksFor(date: string, index: number): Block[] {
     const own = events
       .filter((r) => r.data.date === date)
-      .map((r) => ({ id: r.id, title: r.data.title, start: r.data.start, end: r.data.end, category: r.data.category, fromSchedule: false }));
+      .map((r) => ({ id: r.id, title: r.data.title, start: r.data.start, end: r.data.end, category: r.data.category, fromSchedule: false, by: r.createdBy }));
     // Classes from the Jadwal tab repeat every week, Monday to Saturday.
     const weekly = classes
       .filter((r) => typeof r.data.day === "number" && r.data.day === index)
@@ -53,7 +54,7 @@ export function CalendarView({ now }: { now: JakartaNow }) {
   }
 
   function openNew(date: string, event: MouseEvent<HTMLDivElement>) {
-    if (event.target !== event.currentTarget) return;
+    if (event.target !== event.currentTarget || readOnly) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const start = hourAt((event.clientY - rect.top) / rect.height);
     setEditing({ entry: { date, start, end: plusHour(start), title: "", category: "pribadi", createdAt: new Date().toISOString() } });
@@ -93,6 +94,7 @@ export function CalendarView({ now }: { now: JakartaNow }) {
         )}
         <button
           type="button"
+          hidden={readOnly}
           className="planner-button cal-add"
           aria-label="Tambah kegiatan"
           onClick={() =>
@@ -144,7 +146,7 @@ export function CalendarView({ now }: { now: JakartaNow }) {
                       type="button"
                       className="cal-event"
                       data-from-schedule={block.fromSchedule}
-                      title={block.fromSchedule ? "Dari jadwal kuliah; ubah di tab Jadwal" : undefined}
+                      title={block.fromSchedule ? "Dari jadwal kuliah; ubah di tab Jadwal" : isShared ? `Ditulis ${nameOf(block.by)}` : undefined}
                       style={{
                         top: `${spot.top}%`,
                         height: `${spot.height}%`,
@@ -154,7 +156,7 @@ export function CalendarView({ now }: { now: JakartaNow }) {
                         color: category.ink,
                       }}
                       onClick={() => {
-                        if (block.fromSchedule) return;
+                        if (block.fromSchedule || readOnly) return;
                         const record = events.find((r) => r.id === block.id);
                         if (record) setEditing({ id: record.id, entry: record.data });
                       }}
@@ -163,6 +165,7 @@ export function CalendarView({ now }: { now: JakartaNow }) {
                       <span>
                         {block.start} – {block.end}
                       </span>
+                      {isShared && !block.fromSchedule && <em className="cal-by">✎ {nameOf(block.by)}</em>}
                     </button>
                   );
                 })}

@@ -3,8 +3,8 @@ import { useState, type FormEvent } from "react";
 import { formatShortDate, type JakartaNow } from "../../lib/jakartaTime";
 import { sortTodos, type TodoEntry } from "../../lib/plannerLogic";
 import { PlannerDialog } from "./PlannerDialog";
-import { plannerArt, PrintHead } from "./printables";
-import { plannerStore, usePlannerRecords } from "./plannerHooks";
+import { Author, plannerArt, PrintHead } from "./printables";
+import { plannerStore, usePlannerRecords, useSpaceView } from "./plannerHooks";
 import { addRecord, removeRecord, saveRecord } from "./plannerToast";
 
 type Filter = "semua" | "belum" | "selesai";
@@ -16,6 +16,7 @@ export function TodoView({ now }: { now: JakartaNow }) {
   const [due, setDue] = useState("");
   const [filter, setFilter] = useState<Filter>("belum");
   const [editing, setEditing] = useState<Editing | null>(null);
+  const { readOnly, isShared, nameOf } = useSpaceView();
 
   const sorted = sortTodos(records);
   const doneCount = records.filter((r) => r.data.done).length;
@@ -50,6 +51,7 @@ export function TodoView({ now }: { now: JakartaNow }) {
         )}
       </div>
 
+      {!readOnly && (
       <form className="todo-add" onSubmit={add}>
         <input aria-label="Tugas baru" placeholder="tulis tugas baru…" value={text} onChange={(e) => setText(e.target.value)} />
         <input aria-label="Tenggat" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
@@ -57,6 +59,7 @@ export function TodoView({ now }: { now: JakartaNow }) {
           <Plus aria-hidden="true" size={18} />
         </button>
       </form>
+      )}
 
       <div className="planner-chips" role="group" aria-label="Saring tugas">
         {(["belum", "selesai", "semua"] as Filter[]).map((value) => (
@@ -75,13 +78,15 @@ export function TodoView({ now }: { now: JakartaNow }) {
                 type="button"
                 className="todo-check"
                 aria-pressed={record.data.done}
+                disabled={readOnly}
                 aria-label={record.data.done ? `Tandai belum: ${record.data.text}` : `Tandai selesai: ${record.data.text}`}
                 onClick={() => plannerStore.put("todo", { ...record.data, done: !record.data.done }, record.id)}
               >
                 {record.data.done && <Check aria-hidden="true" size={15} strokeWidth={3} />}
               </button>
-              <button type="button" className="todo-text" onClick={() => setEditing({ id: record.id, entry: record.data })}>
+              <button type="button" className="todo-text" disabled={readOnly} onClick={() => setEditing({ id: record.id, entry: record.data })}>
                 {record.data.text}
+                {isShared && <Author name={nameOf(record.createdBy)} />}
               </button>
               {record.data.due ? (
                 <span className="todo-due" data-late={Boolean(late)} data-today={record.data.due === now.date}>
@@ -90,7 +95,7 @@ export function TodoView({ now }: { now: JakartaNow }) {
               ) : (
                 <span />
               )}
-              <span className="planner-item-actions">
+              <span className="planner-item-actions" hidden={readOnly}>
                 <button
                   type="button"
                   className="planner-icon-button"

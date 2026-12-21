@@ -1307,3 +1307,93 @@
     width: 76px;
   }
 }
+
+/* Whose planner is on screen */
+.planner-spaces {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.planner-space-switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: rgb(18 10 32 / 55%);
+}
+
+.planner-space-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--pl-lavender);
+  background: transparent;
+  cursor: pointer;
+}
+
+.planner-space-switch button[aria-pressed="true"] {
+  color: var(--pl-ink);
+  background: var(--pl-pink);
+}
+
+.planner-space-switch button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.planner-space-note {
+  font-size: 0.82rem;
+  text-align: center;
+  color: var(--pl-lavender);
+}
+
+.planner-author {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-style: normal;
+  vertical-align: 1px;
+  white-space: nowrap;
+  color: #6e4fa3;
+  background: #efe5fa;
+}
+
+.schedule-card .planner-author {
+  justify-self: start;
+  margin: 0.15rem 0 0;
+}
+
+.cal-by {
+  font-size: 0.58rem;
+  font-style: normal;
+  opacity: 0.9;
+}
+
+.todo-text:disabled {
+  cursor: default;
+}
+
+@media (max-width: 520px) {
+  .planner-space-switch button {
+    padding: 0 0.7rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Controls hidden in a read-only planner stay hidden, whatever their own display rule. */
+.planner-page [hidden] {
+  display: none !important;
+}
