@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { addDays, formatShortDate, type JakartaNow } from "../../lib/jakartaTime";
 import { streak, toggleCheck, weekDates, weekDays, type HabitEntry } from "../../lib/plannerLogic";
 import { PlannerDialog } from "./PlannerDialog";
+import { plannerArt, PrintHead } from "./printables";
 import { plannerStore, usePlannerRecords } from "./plannerHooks";
 import { addRecord, removeRecord, saveRecord } from "./plannerToast";
 
@@ -30,13 +31,11 @@ export function HabitView({ now }: { now: JakartaNow }) {
   }
 
   return (
-    <section className="planner-sheet" aria-labelledby="habit-title">
-      <header className="planner-sheet-head">
-        <h2 id="habit-title">
-          <span className="planner-script">Habit</span> <span className="planner-pixel">tracker</span>
-        </h2>
+    <section className="planner-sheet print-sheet habit-sheet" aria-labelledby="habit-title">
+      <PrintHead id="habit-title">Habit tracker</PrintHead>
+      <div className="print-sub">
         <p>sedikit-sedikit, lama-lama jadi kebiasaan</p>
-      </header>
+      </div>
 
       <div className="habit-week">
         <button type="button" className="planner-icon-button" aria-label="Minggu sebelumnya" onClick={() => setWeekOf(addDays(weekOf, -7))}>
@@ -111,6 +110,10 @@ export function HabitView({ now }: { now: JakartaNow }) {
           <Plus aria-hidden="true" size={18} />
         </button>
       </form>
+      <div className="print-corners" aria-hidden="true">
+        <img src={plannerArt.sit} alt="" loading="lazy" />
+        <img src={plannerArt.doll} alt="" loading="lazy" />
+      </div>
 
       {editing && (
         <PlannerDialog

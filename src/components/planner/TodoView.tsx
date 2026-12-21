@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { formatShortDate, type JakartaNow } from "../../lib/jakartaTime";
 import { sortTodos, type TodoEntry } from "../../lib/plannerLogic";
 import { PlannerDialog } from "./PlannerDialog";
+import { plannerArt, PrintHead } from "./printables";
 import { plannerStore, usePlannerRecords } from "./plannerHooks";
 import { addRecord, removeRecord, saveRecord } from "./plannerToast";
 
@@ -36,11 +37,9 @@ export function TodoView({ now }: { now: JakartaNow }) {
   }
 
   return (
-    <section className="planner-sheet" aria-labelledby="todo-title">
-      <header className="planner-sheet-head">
-        <h2 id="todo-title">
-          <span className="planner-script">To-do</span> <span className="planner-pixel">list</span>
-        </h2>
+    <section className="planner-sheet print-sheet todo-sheet" aria-labelledby="todo-title">
+      <PrintHead id="todo-title">To-do list</PrintHead>
+      <div className="print-sub">
         <p>
           {records.length === 0 ? "belum ada tugas, santai dulu" : `${doneCount} dari ${records.length} selesai`}
         </p>
@@ -49,7 +48,7 @@ export function TodoView({ now }: { now: JakartaNow }) {
             <span style={{ transform: `scaleX(${doneCount / records.length})` }} />
           </div>
         )}
-      </header>
+      </div>
 
       <form className="todo-add" onSubmit={add}>
         <input aria-label="Tugas baru" placeholder="tulis tugas baru…" value={text} onChange={(e) => setText(e.target.value)} />
@@ -116,6 +115,8 @@ export function TodoView({ now }: { now: JakartaNow }) {
       {shown.length === 0 && records.length > 0 && (
         <p className="planner-empty">{filter === "belum" ? "semua beres, hebat! ♥" : "belum ada yang selesai"}</p>
       )}
+      <div className="print-lines" aria-hidden="true" />
+      <img className="print-peek print-peek-right" src={plannerArt.sit} alt="" aria-hidden="true" loading="lazy" />
 
       {editing && (
         <PlannerDialog

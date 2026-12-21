@@ -3,12 +3,18 @@ import { useState } from "react";
 import type { JakartaNow } from "../../lib/jakartaTime";
 import { isOngoing, scheduleDays, scheduleForDay, type ClassType, type ScheduleEntry } from "../../lib/plannerLogic";
 import { PlannerDialog } from "./PlannerDialog";
-import { usePlannerRecords } from "./plannerHooks";
-import { addRecord, removeRecord, saveRecord } from "./plannerToast";
+import { plannerStore, usePlannerRecords } from "./plannerHooks";
+import { BlurField, plannerArt } from "./printables";
+import { addRecord, notify, removeRecord, saveRecord } from "./plannerToast";
 
 const typeLabels: Record<ClassType, string> = { kuliah: "Kuliah", asisten: "Asisten lab", lainnya: "Lainnya" };
 
 type Editing = { id?: string; entry: ScheduleEntry };
+
+/** Name, semester, notes and reminders: one shared entry with a fixed id, next to the classes. */
+export const SCHEDULE_INFO_ID = "6a75726e-6579-4869-8c00-6a6164776131";
+type ScheduleInfo = { info: true; nama: string; semester: string; tahun: string; catatan: string; ingat: string[] };
+const emptyInfo: ScheduleInfo = { info: true, nama: "", semester: "", tahun: "", catatan: "", ingat: ["", "", "", ""] };
 
 export function ScheduleView({ now }: { now: JakartaNow }) {
   const records = usePlannerRecords<ScheduleEntry>("schedule");
@@ -16,6 +22,13 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
   const firstDay = now.weekday <= 5 ? now.weekday : 0;
   const [shownDay, setShownDay] = useState(firstDay);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const infoRecord = records.find((record) => record.id === SCHEDULE_INFO_ID);
+  const info: ScheduleInfo = { ...emptyInfo, ...(infoRecord?.data as unknown as Partial<ScheduleInfo>) };
+
+  function saveInfo(patch: Partial<ScheduleInfo>) {
+    plannerStore.put("schedule", { ...info, ...patch }, SCHEDULE_INFO_ID);
+    notify("Catatan jadwal disimpan");
+  }
 
   function save() {
     if (!editing || !editing.entry.subject.trim()) return;
@@ -30,11 +43,35 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
 
   return (
     <section className="planner-sheet" aria-labelledby="schedule-title">
-      <header className="planner-sheet-head">
-        <h2 id="schedule-title">
-          <span className="planner-script">Jadwal</span> <span className="planner-pixel">kuliah</span>
-        </h2>
-        <p>♥ semangat hari ini, raih masa depan yang cerah ♥</p>
+      <header className="jadwal-head">
+        <div className="jadwal-hello" aria-hidden="true">
+          <img src={plannerArt.happy} alt="" />
+          <span>Kamu pasti bisa!</span>
+        </div>
+        <div className="jadwal-title">
+          <h2 id="schedule-title">
+            Jadwal
+            <br />
+            Kuliah
+          </h2>
+          <p>♥ Semangat hari ini, raih masa depan yang cerah! ♥</p>
+        </div>
+        <div className="jadwal-info">
+          <img className="jadwal-bow" src={plannerArt.ribbon} alt="" aria-hidden="true" />
+          {(
+            [
+              ["nama", "Nama"],
+              ["semester", "Semester"],
+              ["tahun", "Tahun ajaran"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <span aria-hidden="true">:</span>
+              <BlurField label={label} value={info[key]} onCommit={(value) => saveInfo({ [key]: value })} />
+            </label>
+          ))}
+        </div>
       </header>
 
       <div className="schedule-tabs" role="tablist" aria-label="Pilih hari">
@@ -101,6 +138,29 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
             </div>
           );
         })}
+      </div>
+
+      <div className="jadwal-bottom">
+        <img className="jadwal-corner" src={plannerArt.sit} alt="" aria-hidden="true" loading="lazy" />
+        <div className="jadwal-box">
+          <h3>Catatan</h3>
+          <BlurField label="Catatan" multiline value={info.catatan} onCommit={(value) => saveInfo({ catatan: value })} />
+        </div>
+        <div className="jadwal-box">
+          <h3>Jangan lupa!</h3>
+          <ul>
+            {info.ingat.map((line, index) => (
+              <li key={index}>
+                <BlurField
+                  label={`Jangan lupa ${index + 1}`}
+                  value={line}
+                  onCommit={(value) => saveInfo({ ingat: info.ingat.map((old, i) => (i === index ? value : old)) })}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+        <img className="jadwal-corner" src={plannerArt.sleep} alt="" aria-hidden="true" loading="lazy" />
       </div>
 
       <ul className="schedule-legend" aria-label="Keterangan warna">
