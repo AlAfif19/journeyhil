@@ -215,3 +215,15 @@
     transform: translateY(-40px);
   }
 }
+
+.game-together {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--pink);
+}

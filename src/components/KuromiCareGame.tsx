@@ -1,4 +1,4 @@
-import { Bath, Bed, Copy, Gamepad2, RotateCcw, Sparkles } from "lucide-react";
+import { Bath, Bed, Copy, Gamepad2, Heart, RotateCcw, Sparkles } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { assetPaths, kuromiMoodSprites } from "../data/assets";
@@ -6,25 +6,33 @@ import type { ThemeKey } from "../data/journey";
 import {
   applyFoodItem,
   applyStationAction,
-  clearStoredGameStats,
-  decayStats,
   foodItems,
   gameStations,
-  initialGameState,
   moodForStats,
   moodLabels,
   readSharedGameStats,
-  readStoredGameStats,
   resolveKuromiSprite,
   sharedGameUrl,
   stateFromStats,
   withoutSharedStats,
   type FoodItemId,
+
+  type GameState,
   type GameStationActionId,
   type GameStationId,
   type GameStats,
-  writeStoredGameStats,
 } from "../lib/game";
+import {
+  careFor,
+  clearStoredCare,
+  freshCare,
+  isNewerCare,
+  readStoredCare,
+  statsAt,
+  writeStoredCare,
+  type CareSnapshot,
+} from "../lib/kuromiCare";
+import { startKuromiSync, type KuromiSync } from "../lib/kuromiSync";
 import { spotFor, walkDirection, walkDuration, type Point } from "../lib/gameMotion";
 import "./kuromi-game.css";
 
@@ -52,22 +60,30 @@ const poses = [
 
 const actMs = 1_350;
 const restMs = 1_250;
-const decayMs = 30_000;
+// How often the falling stats are redrawn.
+const tickMs = 30_000;
 const compactQuery = "(max-width: 1179px)";
 
 type Walk = { to: Point; ms: number; facing: "left" | "right" | null };
 
-function getInitialGame() {
-  const shared = readSharedGameStats(window.location.href);
-  if (shared) return { state: stateFromStats(shared), isShared: true };
+type Activity = Pick<GameState, "activeAction" | "activeStation">;
 
-  const stored = readStoredGameStats(window.localStorage);
-  return { state: stored ? stateFromStats(stored) : initialGameState, isShared: false };
+function getInitialGame() {
+  const now = Date.now();
+  // A shared link shows Kuromi frozen exactly as she was sent.
+  const shared = readSharedGameStats(window.location.href);
+  if (shared) return { care: freshCare(now, shared), isShared: true };
+  return { care: readStoredCare(window.localStorage, now) ?? freshCare(now), isShared: false };
 }
 
 export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
   const [initial] = useState(getInitialGame);
-  const [state, setState] = useState(initial.state);
+  const [care, setCare] = useState<CareSnapshot>(initial.care);
+  const [clock, setClock] = useState(() => Date.now());
+  const [activity, setActivity] = useState<Activity>({ activeAction: null, activeStation: null });
+  const [isTogether, setIsTogether] = useState(false);
+  const careRef = useRef(care);
+  const syncRef = useRef<KuromiSync | null>(null);
   // A shared Kuromi stays exactly as it was sent until the visitor starts caring for it.
   const [isShared, setIsShared] = useState(initial.isShared);
   const [phase, setPhase] = useState<"idle" | "walking" | "acting">("idle");
@@ -80,20 +96,53 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
   // Each new action gets a number; an older action stops as soon as it is no longer the latest.
   const runRef = useRef(0);
 
+  const stats = isShared ? care.stats : statsAt(care, clock);
+  const state: GameState = { stats, mood: moodForStats(stats), ...activity };
+
   useEffect(() => {
     if (isShared) return;
-    const intervalId = window.setInterval(() => {
-      setState((current) => {
-        const stats = decayStats(current.stats);
-        return { ...current, stats, mood: moodForStats(stats) };
-      });
-    }, decayMs);
+    const intervalId = window.setInterval(() => setClock(Date.now()), tickMs);
     return () => window.clearInterval(intervalId);
   }, [isShared]);
 
+  /** Adopts a Kuromi, from this page or from the other device, and saves it here. */
+  function adoptCare(next: CareSnapshot) {
+    careRef.current = next;
+    setCare(next);
+    setClock(Date.now());
+    writeStoredCare(window.localStorage, next);
+  }
+
+  function changeStats(change: (stats: GameStats) => GameStats) {
+    const next = careFor(careRef.current, Date.now(), change);
+    adoptCare(next);
+    syncRef.current?.push(next);
+  }
+
+  // Members who signed in on the planner share one Kuromi; everyone else keeps their own.
   useEffect(() => {
-    if (!isShared) writeStoredGameStats(window.localStorage, state.stats);
-  }, [isShared, state.stats]);
+    if (isShared) return;
+    let cancelled = false;
+    void startKuromiSync(
+      () => careRef.current,
+      (remote) => {
+        if (isNewerCare(remote, careRef.current)) adoptCare(remote);
+      },
+    ).then((sync) => {
+      if (cancelled) {
+        sync?.stop();
+        return;
+      }
+      syncRef.current = sync;
+      setIsTogether(Boolean(sync));
+    });
+    return () => {
+      cancelled = true;
+      syncRef.current?.stop();
+      syncRef.current = null;
+      setIsTogether(false);
+    };
+  }, [isShared]);
 
   useEffect(() => {
     const query = window.matchMedia(compactQuery);
@@ -131,6 +180,7 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
 
   function keepSharedKuromi() {
     if (!isShared) return;
+    adoptCare(freshCare(Date.now(), careRef.current.stats));
     setIsShared(false);
     window.history.replaceState({}, "", withoutSharedStats(window.location.href));
   }
@@ -142,7 +192,7 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
     keepSharedKuromi();
     const run = ++runRef.current;
     setFeeding(null);
-    setState((current) => ({ ...current, activeAction: station.action, activeStation: stationId }));
+    setActivity({ activeAction: station.action, activeStation: stationId });
 
     await walkTo(stationId);
     if (runRef.current !== run) return;
@@ -150,11 +200,11 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
 
     await wait(actMs);
     if (runRef.current !== run) return;
-    setState((current) => applyStationAction(current, stationId));
+    changeStats((current) => applyStationAction(stateFromStats(current), stationId).stats);
 
     await wait(restMs);
     if (runRef.current !== run) return;
-    setState((current) => ({ ...current, activeAction: null, activeStation: null, mood: moodForStats(current.stats) }));
+    setActivity({ activeAction: null, activeStation: null });
     await walkTo("home");
     if (runRef.current === run) setPhase("idle");
   }
@@ -166,7 +216,7 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
     keepSharedKuromi();
     const run = ++runRef.current;
     setFeeding(null);
-    setState((current) => ({ ...current, activeAction: "eat", activeStation: null }));
+    setActivity({ activeAction: "eat", activeStation: null });
 
     await walkTo("home");
     if (runRef.current !== run) return;
@@ -176,11 +226,11 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
     await wait(actMs);
     if (runRef.current !== run) return;
     setFeeding(null);
-    setState((current) => applyFoodItem(current, foodId));
+    changeStats((current) => applyFoodItem(stateFromStats(current), foodId).stats);
 
     await wait(restMs / 2);
     if (runRef.current !== run) return;
-    setState((current) => ({ ...current, activeAction: null, mood: moodForStats(current.stats) }));
+    setActivity({ activeAction: null, activeStation: null });
     setPhase("idle");
   }
 
@@ -195,11 +245,13 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
   }
 
   function handleReset() {
+    if (isTogether && !window.confirm("Reset Kuromi bersama? Stat di HP satunya juga ikut kembali ke awal.")) return;
     keepSharedKuromi();
     const run = ++runRef.current;
-    clearStoredGameStats(window.localStorage);
+    clearStoredCare(window.localStorage);
     setFeeding(null);
-    setState(initialGameState);
+    setActivity({ activeAction: null, activeStation: null });
+    changeStats(() => freshCare(Date.now()).stats);
     void walkTo("home").then(() => {
       if (runRef.current === run) setPhase("idle");
     });
@@ -224,6 +276,12 @@ export function KuromiCareGame({ theme }: { theme: ThemeKey }) {
       <div className="game-heading">
         <span>Kuromi Care</span>
         <div className="game-heading-actions">
+          {isTogether && (
+            <span className="game-together" lang="id" title="Tersinkron dengan HP satunya">
+              <Heart aria-hidden="true" size={14} />
+              Kuromi bersama
+            </span>
+          )}
           <strong lang="id">{moodLabels[state.mood]}</strong>
           <button className="game-utility-button" type="button" onClick={handleShare} aria-label="Salin link kondisi Kuromi">
             <Copy aria-hidden="true" size={16} />
