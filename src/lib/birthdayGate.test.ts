@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BIRTHDAY_UNLOCK_AT, isBirthdayUnlocked, msUntilUnlock } from "./birthdayGate";
+import { BIRTHDAY_UNLOCK_AT, isBirthdayUnlocked, msUntilUnlock, opensOnItsOwn } from "./birthdayGate";
 
 describe("birthday gate", () => {
   it("opens at midnight on 6 December in Bandung", () => {
@@ -21,6 +21,15 @@ describe("birthday gate", () => {
     expect(isBirthdayUnlocked(early, "?kado=intip")).toBe(true);
     expect(isBirthdayUnlocked(early, "?kado=lain")).toBe(false);
     expect(isBirthdayUnlocked(early, "?gameStats=abc")).toBe(false);
+  });
+
+  it("opens by itself only on the birthday itself, every year", () => {
+    expect(opensOnItsOwn(Date.parse("2026-12-06T00:00:00+07:00"))).toBe(true);
+    expect(opensOnItsOwn(Date.parse("2026-12-06T23:59:00+07:00"))).toBe(true);
+    expect(opensOnItsOwn(Date.parse("2026-12-07T00:00:00+07:00"))).toBe(false);
+    expect(opensOnItsOwn(Date.parse("2026-12-21T12:00:00+07:00"))).toBe(false);
+    expect(opensOnItsOwn(Date.parse("2027-12-06T09:00:00+07:00"))).toBe(true);
+    expect(opensOnItsOwn(Date.parse("2026-12-21T12:00:00+07:00"), "?kado=intip")).toBe(true);
   });
 
   it("waits exactly until the unlock time", () => {

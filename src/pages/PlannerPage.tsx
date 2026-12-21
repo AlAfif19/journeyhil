@@ -1,6 +1,7 @@
 import { ArrowLeft, BookHeart, CalendarDays, CalendarRange, Gift, ListChecks, Repeat, StickyNote, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { AuthBar } from "../components/planner/AuthBar";
+import { CalendarView } from "../components/planner/CalendarView";
 import { HabitView } from "../components/planner/HabitView";
 import { useJakartaNow, useSession } from "../components/planner/plannerHooks";
 import { PlannerToasts } from "../components/planner/plannerToast";
@@ -10,7 +11,7 @@ import { WishlistView } from "../components/planner/WishlistView";
 import "../components/planner/planner.css";
 import { ThemeShell } from "../components/ThemeShell";
 
-type TabId = "jadwal" | "todo" | "habit" | "wishlist";
+type TabId = "jadwal" | "todo" | "habit" | "wishlist" | "kalender";
 type Tab = { id: TabId | string; label: string; icon: LucideIcon; soon?: boolean };
 
 const tabs: Tab[] = [
@@ -18,7 +19,7 @@ const tabs: Tab[] = [
   { id: "todo", label: "To-do", icon: ListChecks },
   { id: "habit", label: "Habit", icon: Repeat },
   { id: "wishlist", label: "Wishlist", icon: Gift },
-  { id: "kalender", label: "Kalender", icon: CalendarRange, soon: true },
+  { id: "kalender", label: "Kalender", icon: CalendarRange },
   { id: "jurnal", label: "Jurnal", icon: BookHeart, soon: true },
   { id: "catatan", label: "Catatan", icon: StickyNote, soon: true },
 ];
@@ -27,7 +28,7 @@ const tabKey = "journeyhil:planner-tab";
 
 function initialTab(): TabId {
   const saved = window.localStorage.getItem(tabKey);
-  return saved === "todo" || saved === "habit" || saved === "wishlist" ? saved : "jadwal";
+  return saved === "todo" || saved === "habit" || saved === "wishlist" || saved === "kalender" ? saved : "jadwal";
 }
 
 export default function PlannerPage() {
@@ -76,6 +77,7 @@ export default function PlannerPage() {
             {tab === "todo" && <TodoView now={now} />}
             {tab === "habit" && <HabitView now={now} />}
             {tab === "wishlist" && <WishlistView now={now} />}
+            {tab === "kalender" && <CalendarView now={now} />}
           </div>
         </div>
         <PlannerToasts />

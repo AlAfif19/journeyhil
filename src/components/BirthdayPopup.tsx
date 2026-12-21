@@ -17,10 +17,12 @@ const photoWaitMs = 8000;
 const sparkCount = 12;
 const tapVibrations = [[70, 40, 70], [130, 40, 130, 40, 200], [320]];
 
-export function BirthdayPopup() {
+export function BirthdayPopup({ autoOpen = true }: { autoOpen?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   // Someone opening a shared Kuromi should see that Kuromi first; the gift waits as its small icon.
-  const [isVisible, setIsVisible] = useState(() => typeof window === "undefined" || !readSharedGameStats(window.location.href));
+  const [isVisible, setIsVisible] = useState(
+    () => autoOpen && (typeof window === "undefined" || !readSharedGameStats(window.location.href)),
+  );
   const [isLeaving, setIsLeaving] = useState(false);
   const [phase, setPhase] = useState<Phase>("closed");
   const [taps, setTaps] = useState(0);
@@ -48,8 +50,9 @@ export function BirthdayPopup() {
   }, [isVisible]);
 
   useEffect(() => {
-    new Image().src = birthdayGift.envelopeSprite;
-  }, []);
+    // The envelope is only needed once the gift is open.
+    if (isVisible) new Image().src = birthdayGift.envelopeSprite;
+  }, [isVisible]);
 
   // Timers rather than animationend, so a throttled or skipped animation can never leave the popup stuck.
   useEffect(() => {
