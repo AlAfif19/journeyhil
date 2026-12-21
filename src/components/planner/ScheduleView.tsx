@@ -1,0 +1,170 @@
+import { MapPin, Plus } from "lucide-react";
+import { useState } from "react";
+import type { JakartaNow } from "../../lib/jakartaTime";
+import { isOngoing, scheduleDays, scheduleForDay, type ClassType, type ScheduleEntry } from "../../lib/plannerLogic";
+import { PlannerDialog } from "./PlannerDialog";
+import { plannerStore, usePlannerRecords } from "./plannerHooks";
+
+const typeLabels: Record<ClassType, string> = { kuliah: "Kuliah", asisten: "Asisten lab", lainnya: "Lainnya" };
+
+type Editing = { id?: string; entry: ScheduleEntry };
+
+export function ScheduleView({ now }: { now: JakartaNow }) {
+  const records = usePlannerRecords<ScheduleEntry>("schedule");
+  // Sunday opens on Monday's plan.
+  const firstDay = now.weekday <= 5 ? now.weekday : 0;
+  const [shownDay, setShownDay] = useState(firstDay);
+  const [editing, setEditing] = useState<Editing | null>(null);
+
+  function save() {
+    if (!editing || !editing.entry.subject.trim()) return;
+    const entry = { ...editing.entry, subject: editing.entry.subject.trim(), room: editing.entry.room.trim() };
+    if (entry.end <= entry.start) entry.end = entry.start;
+    plannerStore.put("schedule", entry, editing.id);
+    setEditing(null);
+  }
+
+  const update = (patch: Partial<ScheduleEntry>) => setEditing((current) => current && { ...current, entry: { ...current.entry, ...patch } });
+
+  return (
+    <section className="planner-sheet" aria-labelledby="schedule-title">
+      <header className="planner-sheet-head">
+        <h2 id="schedule-title">
+          <span className="planner-script">Jadwal</span> <span className="planner-pixel">kuliah</span>
+        </h2>
+        <p>♥ semangat hari ini, raih masa depan yang cerah ♥</p>
+      </header>
+
+      <div className="schedule-tabs" role="tablist" aria-label="Pilih hari">
+        {scheduleDays.map((name, day) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            aria-selected={day === shownDay}
+            data-today={day === now.weekday}
+            onClick={() => setShownDay(day)}
+          >
+            {name.slice(0, 3)}
+          </button>
+        ))}
+      </div>
+
+      <div className="schedule-grid">
+        {scheduleDays.map((name, day) => {
+          const entries = scheduleForDay(records, day);
+          return (
+            <div className="schedule-col" key={name} data-today={day === now.weekday} data-shown={day === shownDay}>
+              <h3>
+                {name}
+                {day === now.weekday && <span>hari ini</span>}
+              </h3>
+              <ul>
+                {entries.map((record) => {
+                  const ongoing = isOngoing(record.data, now.weekday, now.minutes);
+                  return (
+                    <li key={record.id}>
+                      <button
+                        type="button"
+                        className="schedule-card"
+                        data-type={record.data.type}
+                        data-now={ongoing}
+                        onClick={() => setEditing({ id: record.id, entry: record.data })}
+                      >
+                        <span className="schedule-time">
+                          {record.data.start}–{record.data.end}
+                          {ongoing && <em>sekarang</em>}
+                        </span>
+                        <strong>{record.data.subject}</strong>
+                        {record.data.room && (
+                          <span className="schedule-room">
+                            <MapPin aria-hidden="true" size={12} />
+                            {record.data.room}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {entries.length === 0 && <p className="planner-empty">kosong, waktunya istirahat</p>}
+              <button
+                type="button"
+                className="planner-add"
+                onClick={() => setEditing({ entry: { day, start: "07:30", end: "09:10", subject: "", room: "", type: "kuliah" } })}
+              >
+                <Plus aria-hidden="true" size={15} />
+                tambah
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <ul className="schedule-legend" aria-label="Keterangan warna">
+        {(Object.keys(typeLabels) as ClassType[]).map((type) => (
+          <li key={type} data-type={type}>
+            {typeLabels[type]}
+          </li>
+        ))}
+      </ul>
+
+      {editing && (
+        <PlannerDialog
+          title={editing.id ? "Ubah jadwal" : `Jadwal ${scheduleDays[editing.entry.day]}`}
+          onClose={() => setEditing(null)}
+          onSubmit={save}
+          onDelete={
+            editing.id
+              ? () => {
+                  plannerStore.remove(editing.id!);
+                  setEditing(null);
+                }
+              : undefined
+          }
+        >
+          <label>
+            Mata kuliah / kegiatan
+            <input required autoFocus value={editing.entry.subject} onChange={(e) => update({ subject: e.target.value })} />
+          </label>
+          <div className="planner-row">
+            <label>
+              Mulai
+              <input type="time" required value={editing.entry.start} onChange={(e) => update({ start: e.target.value })} />
+            </label>
+            <label>
+              Selesai
+              <input type="time" required value={editing.entry.end} onChange={(e) => update({ end: e.target.value })} />
+            </label>
+          </div>
+          <div className="planner-row">
+            <label>
+              Hari
+              <select value={editing.entry.day} onChange={(e) => update({ day: Number(e.target.value) })}>
+                {scheduleDays.map((name, day) => (
+                  <option key={name} value={day}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Jenis
+              <select value={editing.entry.type} onChange={(e) => update({ type: e.target.value as ClassType })}>
+                {(Object.keys(typeLabels) as ClassType[]).map((type) => (
+                  <option key={type} value={type}>
+                    {typeLabels[type]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label>
+            Ruang
+            <input value={editing.entry.room} placeholder="mis. Lab Lingkungan" onChange={(e) => update({ room: e.target.value })} />
+          </label>
+        </PlannerDialog>
+      )}
+    </section>
+  );
+}

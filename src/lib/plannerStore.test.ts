@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+import { PlannerStore, type PlannerRecord, type RecordStorage, type RemoteStore } from "./plannerStore";
+
+function memoryStorage(): RecordStorage & { value: string | null } {
+  const box = { value: null as string | null };
+  return Object.assign(box, { read: () => box.value, write: (value: string) => (box.value = value) });
+}
+
+function fakeRemote(rows: PlannerRecord[] = []) {
+  const table = new Map(rows.map((row) => [row.id, row]));
+  const listeners = new Set<(record: PlannerRecord) => void>();
+  const remote: RemoteStore & { table: typeof table; fail: unknown; emit(record: PlannerRecord): void } = {
+    table,
+    fail: null,
+    async pull() {
+      if (remote.fail) throw remote.fail;
+      return [...table.values()];
+    },
+    async push(records) {
+      if (remote.fail) throw remote.fail;
+      for (const record of records) {
+        const current = table.get(record.id);
+        if (!current || Date.parse(record.updatedAt) >= Date.parse(current.updatedAt)) table.set(record.id, record);
+      }
+    },
+    subscribe(onChange) {
+      listeners.add(onChange);
+      return () => listeners.delete(onChange);
+    },
+    emit(record) {
+      listeners.forEach((listener) => listener(record));
+    },
+  };
+  return remote;
+}
+
+function clockFrom(start: string) {
+  let now = Date.parse(start);
+  return () => new Date((now += 1000)).toISOString();
+}
+
+let ids = 0;
+const newId = () => `id-${++ids}`;
+const flushTasks = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("PlannerStore", () => {
+  it("saves on the device before any sign-in and keeps it after a reload", () => {
+    const storage = memoryStorage();
+    const store = new PlannerStore(storage, clockFrom("2026-12-21T00:00:00Z"), newId);
+    const id = store.put("todo", { text: "Laporan praktikum" });
+
+    const reloaded = new PlannerStore(storage);
+    expect(reloaded.list("todo").map((r) => r.id)).toEqual([id]);
+    expect(reloaded.pendingCount).toBe(1);
+    expect(reloaded.status).toBe("local");
+  });
+
+  it("uploads what was made offline on first sign-in", async () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T00:00:00Z"), newId);
+    const id = store.put("todo", { text: "Beli stiker" });
+    const remote = fakeRemote();
+
+    await store.connect(remote);
+
+    expect(remote.table.get(id)?.data).toEqual({ text: "Beli stiker" });
+    expect(store.pendingCount).toBe(0);
+    expect(store.status).toBe("synced");
+  });
+
+  it("keeps the later edit when both sides changed the same entry", async () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T10:00:00Z"), newId);
+    const id = store.put("todo", { text: "versi HP ini" });
+    const remote = fakeRemote([
+      { id, kind: "todo", data: { text: "versi lama di server" }, deleted: false, updatedAt: "2026-12-21T09:00:00Z" },
+    ]);
+
+    await store.connect(remote);
+
+    expect(store.list<{ text: string }>("todo")[0].data.text).toBe("versi HP ini");
+    expect(remote.table.get(id)?.data).toEqual({ text: "versi HP ini" });
+  });
+
+  it("takes a newer edit from the other device and drops the older local one", async () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T08:00:00Z"), newId);
+    const id = store.put("todo", { text: "lama" });
+    const remote = fakeRemote([{ id, kind: "todo", data: { text: "baru" }, deleted: false, updatedAt: "2026-12-21T12:00:00Z" }]);
+
+    await store.connect(remote);
+
+    expect(store.list<{ text: string }>("todo")[0].data.text).toBe("baru");
+    expect(store.pendingCount).toBe(0);
+  });
+
+  it("shows live changes from the other device and spreads deletions", async () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T08:00:00Z"), newId);
+    const remote = fakeRemote();
+    await store.connect(remote);
+
+    remote.emit({ id: "x", kind: "habit", data: { name: "Minum air" }, deleted: false, updatedAt: "2026-12-21T09:00:00Z" });
+    expect(store.list("habit")).toHaveLength(1);
+
+    store.remove("x");
+    await flushTasks();
+    expect(store.list("habit")).toHaveLength(0);
+    expect(remote.table.get("x")?.deleted).toBe(true);
+  });
+
+  it("keeps changes waiting while offline and sends them when back", async () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T08:00:00Z"), newId);
+    const remote = fakeRemote();
+    await store.connect(remote);
+
+    remote.fail = new Error("network");
+    const id = store.put("todo", { text: "nanti" });
+    await flushTasks();
+    expect(store.status).toBe("offline");
+    expect(store.pendingCount).toBe(1);
+
+    remote.fail = null;
+    await store.refresh();
+    expect(store.status).toBe("synced");
+    expect(remote.table.has(id)).toBe(true);
+  });
+
+  it("reports an account without access instead of retrying forever", async () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T08:00:00Z"), newId);
+    const remote = fakeRemote();
+    remote.fail = { code: "42501", message: "new row violates row-level security policy" };
+
+    await store.connect(remote);
+
+    expect(store.status).toBe("denied");
+  });
+
+  it("edits an entry from the other device even when this clock runs behind", async () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T08:00:00Z"), newId);
+    const remote = fakeRemote([{ id: "y", kind: "todo", data: { text: "dari laptop" }, deleted: false, updatedAt: "2026-12-21T09:00:00Z" }]);
+    await store.connect(remote);
+
+    store.put("todo", { text: "diubah di HP" }, "y");
+    await flushTasks();
+
+    expect(remote.table.get("y")?.data).toEqual({ text: "diubah di HP" });
+    expect(Date.parse(remote.table.get("y")!.updatedAt)).toBeGreaterThan(Date.parse("2026-12-21T09:00:00Z"));
+  });
+
+  it("recovers from a corrupted saved copy", () => {
+    const storage = memoryStorage();
+    storage.value = "{not json";
+    const store = new PlannerStore(storage);
+    expect(store.list("todo")).toEqual([]);
+  });
+});

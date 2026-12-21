@@ -12,6 +12,10 @@ describe("resolveRoute", () => {
     expect(resolveRoute("/theme/scrapbook")).toEqual({ kind: "theme", theme: "scrapbook" });
   });
 
+  it("opens the planner on its own page", () => {
+    expect(resolveRoute("/planner")).toEqual({ kind: "planner" });
+  });
+
   it("returns not-found for unsupported routes", () => {
     expect(resolveRoute("/missing")).toEqual({ kind: "not-found" });
   });

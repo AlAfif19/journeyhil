@@ -7,3 +7,6 @@ npm-debug.log*
 vite-dev*.log
 .playwright-mcp/
 journeyhil-*.png
+
+.vercel
+.env*

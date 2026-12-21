@@ -1,0 +1,910 @@
+/* Palette from the Kuromi colour-code reference. */
+.planner-page {
+  --pl-ink: #2b1e3d;
+  --pl-deep: #3c2857;
+  --pl-plum: #4f2956;
+  --pl-lilac: #a38fbe;
+  --pl-lavender: #ceb7e1;
+  --pl-blush: #e5cbd8;
+  --pl-paper: #faf6ff;
+  --pl-pink: #f49ac2;
+  --pl-line: #d9c8ec;
+
+  width: min(1180px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 20px 0 110px;
+}
+
+.planner-page h1,
+.planner-page h2,
+.planner-page h3,
+.planner-page p {
+  margin: 0;
+}
+
+.planner-page ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planner-script {
+  font-family: "Fleur De Leah", "Segoe Script", cursive;
+  font-weight: 400;
+}
+
+.planner-pixel {
+  font-family: "Pixelify Sans", monospace;
+}
+
+/* Header */
+
+.planner-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.planner-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 700;
+  background: rgb(255 255 255 / 10%);
+}
+
+.planner-top h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1;
+}
+
+.planner-top h1 img {
+  width: clamp(44px, 6vw, 64px);
+}
+
+.planner-top h1 .planner-script {
+  font-size: 1.35em;
+  color: var(--pl-pink);
+}
+
+.planner-top h1 .planner-pixel {
+  font-size: 0.75em;
+}
+
+.planner-auth {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.planner-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--pl-lavender);
+}
+
+.planner-status[data-status="synced"] svg {
+  color: #8fe3b8;
+}
+
+.planner-status[data-status="denied"],
+.planner-status[data-status="offline"] {
+  color: #ffc2d9;
+}
+
+.planner-status[data-status="syncing"] svg {
+  animation: planner-spin 1s linear infinite;
+}
+
+.planner-login {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 0.6rem;
+  width: min(320px, calc(100vw - 24px));
+  padding: 1rem;
+  border-radius: 14px;
+  color: var(--pl-ink);
+  background: var(--pl-paper);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
+}
+
+.planner-error {
+  font-size: 0.85rem;
+  color: #b0245c;
+}
+
+/* Buttons and fields */
+
+.planner-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--pl-plum);
+  cursor: pointer;
+}
+
+.planner-button:hover {
+  background: var(--pl-deep);
+}
+
+.planner-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.planner-button-quiet {
+  color: inherit;
+  background: rgb(255 255 255 / 12%);
+}
+
+.planner-sheet .planner-button-quiet,
+.planner-dialog .planner-button-quiet {
+  color: var(--pl-plum);
+  background: var(--pl-blush);
+}
+
+.planner-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.planner-icon-button:hover {
+  background: rgb(79 41 86 / 12%);
+}
+
+.planner-icon-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.planner-page label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.planner-page input,
+.planner-page select,
+.planner-dialog input,
+.planner-dialog select {
+  min-height: 42px;
+  padding: 0 0.75rem;
+  border: 1.5px solid var(--pl-line);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--pl-ink);
+  background: #fff;
+}
+
+.planner-page input:focus-visible,
+.planner-page select:focus-visible,
+.planner-dialog input:focus-visible,
+.planner-dialog select:focus-visible {
+  outline: 2px solid var(--pl-lilac);
+  outline-offset: 1px;
+}
+
+/* Panel and menu */
+
+.planner-panel {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid rgb(200 182 255 / 24%);
+  border-radius: 16px;
+  background: linear-gradient(120deg, #1d1230 0%, #3a2560 55%, #5b3d86 100%);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 35%);
+}
+
+.planner-menu {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 1.2rem 0;
+  background: rgb(18 10 32 / 55%);
+}
+
+.planner-menu button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 0.6rem;
+  min-height: 52px;
+  padding: 0 1.6rem 0 1rem;
+  border: 0;
+  font-size: 1rem;
+  text-align: left;
+  color: var(--pl-lavender);
+  background: none;
+  cursor: pointer;
+}
+
+.planner-menu button:hover:not(:disabled) {
+  color: var(--white);
+}
+
+.planner-menu button[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--pl-ink);
+  background: linear-gradient(90deg, rgb(244 154 194 / 20%), var(--pl-pink));
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
+}
+
+.planner-menu button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.planner-menu small {
+  grid-column: 2;
+  font-size: 0.68rem;
+  line-height: 1;
+}
+
+.planner-content {
+  min-width: 0;
+  padding: 1.2rem;
+}
+
+/* The light paper sheet, like the printables */
+
+.planner-sheet {
+  min-height: 520px;
+  padding: clamp(1rem, 2.4vw, 1.8rem);
+  border: 2px dashed var(--pl-lavender);
+  border-radius: 18px;
+  color: var(--pl-ink);
+  background:
+    radial-gradient(circle, rgb(163 143 190 / 18%) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    var(--pl-paper);
+}
+
+.planner-sheet-head {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1.2rem;
+  text-align: center;
+}
+
+.planner-sheet-head h2 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  line-height: 1;
+  color: var(--pl-plum);
+}
+
+.planner-sheet-head h2 .planner-script {
+  font-size: 1.3em;
+}
+
+.planner-sheet-head h2 .planner-script,
+.planner-top h1 .planner-script {
+  margin-right: 0.12em;
+}
+
+.planner-sheet-head h2 .planner-pixel {
+  font-size: 0.7em;
+  color: var(--pl-deep);
+}
+
+.planner-sheet-head p {
+  padding: 0.25rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--white);
+  background: var(--pl-lilac);
+}
+
+.planner-empty {
+  padding: 0.8rem 0;
+  font-size: 0.85rem;
+  text-align: center;
+  color: #8a76a6;
+}
+
+.planner-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 38px;
+  border: 1.5px dashed var(--pl-lilac);
+  border-radius: 10px;
+  font-weight: 700;
+  color: var(--pl-plum);
+  background: transparent;
+  cursor: pointer;
+}
+
+.planner-add:hover {
+  background: rgb(206 183 225 / 35%);
+}
+
+.planner-progress {
+  width: min(260px, 80%);
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--pl-blush);
+}
+
+.planner-progress span {
+  display: block;
+  height: 100%;
+  background: var(--pl-plum);
+  transform-origin: 0 50%;
+  transition: transform 400ms ease-out;
+}
+
+.planner-chips {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.8rem 0;
+}
+
+.planner-chips button {
+  min-height: 34px;
+  padding: 0 0.9rem;
+  border: 1.5px solid var(--pl-lavender);
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--pl-plum);
+  background: #fff;
+  cursor: pointer;
+}
+
+.planner-chips button[aria-pressed="true"] {
+  color: var(--white);
+  border-color: var(--pl-plum);
+  background: var(--pl-plum);
+}
+
+/* Schedule */
+
+.schedule-tabs {
+  display: none;
+}
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.schedule-col {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border-radius: 14px;
+}
+
+.schedule-col[data-today="true"] {
+  background: rgb(244 154 194 / 16%);
+  box-shadow: inset 0 0 0 2px var(--pl-pink);
+}
+
+.schedule-col h3 {
+  display: grid;
+  justify-items: center;
+  padding: 0.45rem 0.3rem;
+  border-radius: 10px;
+  font-family: "Pixelify Sans", monospace;
+  font-size: 1.05rem;
+  color: var(--pl-ink);
+  background: var(--pl-lavender);
+}
+
+.schedule-col:nth-child(even) h3 {
+  background: #f5b8d3;
+}
+
+.schedule-col h3 span {
+  font-family: Outfit, sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.schedule-col ul {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.schedule-card {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border: 0;
+  border-left: 4px solid var(--pl-plum);
+  border-radius: 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--pl-ink);
+  background: #fff;
+  box-shadow: 0 2px 0 var(--pl-line);
+  cursor: pointer;
+}
+
+.schedule-card[data-type="asisten"] {
+  border-left-color: var(--pl-pink);
+}
+
+.schedule-card[data-type="lainnya"] {
+  border-left-color: var(--pl-lilac);
+}
+
+.schedule-card[data-now="true"] {
+  color: var(--white);
+  background: var(--pl-plum);
+  box-shadow: 0 0 0 3px var(--pl-pink);
+}
+
+.schedule-card strong {
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.schedule-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.schedule-time em {
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-style: normal;
+  color: var(--pl-ink);
+  background: var(--pl-pink);
+}
+
+.schedule-room {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.schedule-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1rem;
+  margin-top: 1.2rem !important;
+  font-size: 0.8rem;
+}
+
+.schedule-legend li::before {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 0.35rem;
+  border-radius: 3px;
+  vertical-align: -1px;
+  background: var(--pl-plum);
+  content: "";
+}
+
+.schedule-legend li[data-type="asisten"]::before {
+  background: var(--pl-pink);
+}
+
+.schedule-legend li[data-type="lainnya"]::before {
+  background: var(--pl-lilac);
+}
+
+/* To-do */
+
+.todo-add {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.todo-add .planner-button {
+  width: 42px;
+  padding: 0;
+}
+
+.todo-list {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.todo-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.4rem 0.5rem 0.6rem;
+  border-bottom: 1.5px dashed var(--pl-line);
+}
+
+.todo-check {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--pl-lilac);
+  border-radius: 999px;
+  color: var(--white);
+  background: #fff;
+  cursor: pointer;
+}
+
+.todo-check[aria-pressed="true"] {
+  border-color: var(--pl-plum);
+  background: var(--pl-plum);
+}
+
+.todo-text {
+  overflow-wrap: anywhere;
+}
+
+.todo-list li[data-done="true"] .todo-text {
+  color: #9a88b3;
+  text-decoration: line-through;
+}
+
+.todo-due {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--pl-plum);
+  background: var(--pl-blush);
+  white-space: nowrap;
+}
+
+.todo-due[data-today="true"] {
+  background: #f5b8d3;
+}
+
+.todo-due[data-late="true"] {
+  color: var(--white);
+  background: #c0306d;
+}
+
+/* Habit */
+
+.habit-week {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+  font-weight: 700;
+}
+
+.habit-table {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.habit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(7, 40px) 44px;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.habit-head {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--pl-plum);
+  background: var(--pl-lavender);
+}
+
+.habit-head span:first-child {
+  text-align: left;
+}
+
+.habit-head span[data-today="true"] {
+  border-radius: 6px;
+  background: var(--pl-pink);
+}
+
+.habit-row [role="cell"] {
+  display: grid;
+  place-items: center;
+}
+
+.habit-name {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.habit-dot {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--pl-lilac);
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.habit-dot[data-today="true"] {
+  border-color: var(--pl-pink);
+  border-width: 3px;
+}
+
+.habit-dot[aria-pressed="true"] {
+  border-color: var(--pl-plum);
+  background: radial-gradient(circle, var(--pl-pink) 0 38%, var(--pl-plum) 40%);
+}
+
+.habit-dot:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.habit-streak {
+  font-weight: 800;
+  color: var(--pl-plum);
+}
+
+/* Editor dialog */
+
+.planner-dialog {
+  width: min(420px, calc(100vw - 24px));
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  color: var(--pl-ink, #2b1e3d);
+  background: #faf6ff;
+  box-shadow: 0 30px 70px rgb(0 0 0 / 45%);
+}
+
+.planner-dialog::backdrop {
+  background: rgb(27 18 44 / 60%);
+}
+
+.planner-dialog form {
+  display: grid;
+}
+
+.planner-dialog header,
+.planner-dialog footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.9rem 1.1rem;
+}
+
+.planner-dialog header {
+  background: #ceb7e1;
+}
+
+.planner-dialog h3 {
+  margin: 0;
+  font-family: "Pixelify Sans", monospace;
+  font-size: 1.2rem;
+}
+
+.planner-dialog footer {
+  justify-content: flex-end;
+}
+
+.planner-dialog label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.planner-dialog-body {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.1rem;
+}
+
+.planner-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.planner-dialog .planner-button {
+  color: #fffafd;
+  background: #4f2956;
+}
+
+.planner-dialog .planner-button-quiet {
+  margin-right: auto;
+  color: #4f2956;
+  background: #e5cbd8;
+}
+
+/* Phones */
+
+@media (max-width: 860px) {
+  .planner-top {
+    grid-template-columns: 1fr auto;
+  }
+
+  .planner-top h1 {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .planner-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .planner-menu {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    padding: 0;
+    scrollbar-width: none;
+  }
+
+  .planner-menu button {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    flex: 1 0 74px;
+    gap: 0.15rem;
+    min-height: 60px;
+    padding: 0.4rem;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  .planner-menu small {
+    grid-column: 1;
+    font-size: 0.6rem;
+  }
+
+  .planner-menu button[aria-pressed="true"] {
+    background: linear-gradient(0deg, var(--pl-pink), rgb(244 154 194 / 55%));
+    clip-path: none;
+  }
+
+  .planner-content {
+    padding: 0.6rem;
+  }
+
+  .planner-sheet {
+    min-height: 0;
+  }
+
+  .schedule-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.3rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .schedule-tabs button {
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    font-family: "Pixelify Sans", monospace;
+    font-size: 0.95rem;
+    color: var(--pl-ink);
+    background: var(--pl-lavender);
+    cursor: pointer;
+  }
+
+  .schedule-tabs button:nth-child(even) {
+    background: #f5b8d3;
+  }
+
+  .schedule-tabs button[data-today="true"] {
+    box-shadow: inset 0 0 0 2px var(--pl-plum);
+  }
+
+  .schedule-tabs button[aria-selected="true"] {
+    color: var(--white);
+    background: var(--pl-plum);
+  }
+
+  .schedule-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .schedule-col[data-shown="false"] {
+    display: none;
+  }
+
+  .todo-add {
+    grid-template-columns: 1fr auto;
+  }
+
+  .todo-add input[type="date"] {
+    grid-row: 2;
+  }
+
+  /* The habit's name gets its own line above the week, so it is never squeezed. */
+  .habit-row {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) 30px;
+    gap: 0.25rem 0.1rem;
+    padding: 0.45rem 0.4rem;
+  }
+
+  .habit-name {
+    grid-column: 1 / -1;
+    font-weight: 700;
+  }
+
+  .habit-head span:first-child {
+    display: none;
+  }
+
+  .habit-dot {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@keyframes planner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-status[data-status="syncing"] svg {
+    animation: none;
+  }
+}
+
+.todo-add input {
+  min-width: 0;
+}

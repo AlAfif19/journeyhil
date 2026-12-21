@@ -1,0 +1,226 @@
+export type PlannerKind = "schedule" | "todo" | "habit" | "wish" | "calendar" | "journal" | "daily" | "shopping" | "note";
+
+export type PlannerRecord<T = unknown> = {
+  id: string;
+  kind: PlannerKind;
+  data: T;
+  deleted: boolean;
+  updatedAt: string;
+};
+
+/** Where the planner keeps its own copy, so it works offline and before signing in. */
+export type RecordStorage = {
+  read(): string | null;
+  write(value: string): void;
+};
+
+/** The shared database. Kept as an interface so the sync rules can be tested without a network. */
+export type RemoteStore = {
+  pull(): Promise<PlannerRecord[]>;
+  push(records: PlannerRecord[]): Promise<void>;
+  subscribe(onChange: (record: PlannerRecord) => void): () => void;
+};
+
+export type SyncStatus = "local" | "syncing" | "synced" | "offline" | "denied";
+
+type Snapshot = {
+  records: Record<string, PlannerRecord>;
+  /** Changes made here that the database has not confirmed yet. */
+  dirty: string[];
+};
+
+export const PLANNER_STORAGE_KEY = "journeyhil:planner:v1";
+
+const emptySnapshot: Snapshot = { records: {}, dirty: [] };
+
+function time(value: string) {
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+/** True when `incoming` is a later edit than `current`, so it should replace it. */
+export function isNewer(incoming: PlannerRecord, current: PlannerRecord | undefined) {
+  return !current || time(incoming.updatedAt) > time(current.updatedAt);
+}
+
+function readSnapshot(storage: RecordStorage): Snapshot {
+  try {
+    const parsed = JSON.parse(storage.read() ?? "null") as Snapshot | null;
+    if (parsed && typeof parsed.records === "object" && Array.isArray(parsed.dirty)) return parsed;
+  } catch {
+    // A broken copy is replaced by an empty one below.
+  }
+  return emptySnapshot;
+}
+
+export class PlannerStore {
+  private snapshot: Snapshot;
+  private listeners = new Set<() => void>();
+  private remote: RemoteStore | null = null;
+  private unsubscribe: (() => void) | null = null;
+  private flushing: Promise<void> | null = null;
+  private syncStatus: SyncStatus = "local";
+
+  constructor(
+    private storage: RecordStorage,
+    private clock: () => string = () => new Date().toISOString(),
+    private newId: () => string = () => crypto.randomUUID(),
+  ) {
+    this.snapshot = readSnapshot(storage);
+  }
+
+  get status() {
+    return this.syncStatus;
+  }
+
+  get pendingCount() {
+    return this.snapshot.dirty.length;
+  }
+
+  /** Returns the same array until something changes, as React's useSyncExternalStore expects. */
+  getRecords = () => this.snapshot.records;
+
+  list<T>(kind: PlannerKind): PlannerRecord<T>[] {
+    return Object.values(this.snapshot.records).filter(
+      (record): record is PlannerRecord<T> => record.kind === kind && !record.deleted,
+    );
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  put<T>(kind: PlannerKind, data: T, id?: string) {
+    const recordId = id ?? this.newId();
+    const record: PlannerRecord<T> = { id: recordId, kind, data, deleted: false, updatedAt: this.stamp(recordId) };
+    this.applyLocal(record);
+    return record.id;
+  }
+
+  remove(id: string) {
+    const current = this.snapshot.records[id];
+    if (!current) return;
+    this.applyLocal({ ...current, deleted: true, updatedAt: this.stamp(id) });
+  }
+
+  /** Takes in records from the database, keeping whichever side was edited last. */
+  merge(incoming: PlannerRecord[]) {
+    let records = this.snapshot.records;
+    let dirty = this.snapshot.dirty;
+    for (const record of incoming) {
+      if (!isNewer(record, records[record.id])) continue;
+      records = { ...records, [record.id]: record };
+      dirty = dirty.filter((id) => id !== record.id);
+    }
+    if (records !== this.snapshot.records) this.commit({ records, dirty });
+  }
+
+  async connect(remote: RemoteStore) {
+    this.disconnect();
+    this.remote = remote;
+    await this.refresh();
+    if (this.remote === remote && this.syncStatus !== "denied") {
+      this.unsubscribe = remote.subscribe((record) => this.merge([record]));
+    }
+  }
+
+  /** Pulls everything and sends what is waiting; used on connect and whenever the page comes back online. */
+  async refresh() {
+    const remote = this.remote;
+    if (!remote) return;
+    this.setStatus("syncing");
+    try {
+      const rows = await remote.pull();
+      if (this.remote !== remote) return;
+      this.merge(rows);
+      await this.flush();
+    } catch (error) {
+      if (this.remote === remote) this.setStatus(isDenied(error) ? "denied" : "offline");
+    }
+  }
+
+  disconnect() {
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+    this.remote = null;
+    this.setStatus("local");
+  }
+
+  async flush(): Promise<void> {
+    if (this.flushing) return this.flushing;
+    const remote = this.remote;
+    if (!remote) return;
+    // Stored before awaiting, so a call made while this one runs waits for it instead of starting another.
+    const run = this.sendPending(remote);
+    this.flushing = run;
+    try {
+      await run;
+    } finally {
+      if (this.flushing === run) this.flushing = null;
+    }
+  }
+
+  private async sendPending(remote: RemoteStore) {
+    try {
+      while (this.remote === remote && this.snapshot.dirty.length > 0) {
+        const sent = this.snapshot.dirty.map((id) => this.snapshot.records[id]).filter(Boolean);
+        await remote.push(sent);
+        // Anything edited again while the request was out stays waiting for the next round.
+        const confirmed = new Set(sent.filter((r) => this.snapshot.records[r.id]?.updatedAt === r.updatedAt).map((r) => r.id));
+        this.commit({ records: this.snapshot.records, dirty: this.snapshot.dirty.filter((id) => !confirmed.has(id)) });
+        if (confirmed.size === 0) break;
+      }
+      if (this.remote === remote) this.setStatus("synced");
+    } catch (error) {
+      if (this.remote === remote) this.setStatus(isDenied(error) ? "denied" : "offline");
+    }
+  }
+
+  /** A device whose clock runs behind must still produce a later time than the entry it edits. */
+  private stamp(id: string) {
+    const now = this.clock();
+    const current = this.snapshot.records[id];
+    if (!current || time(now) > time(current.updatedAt)) return now;
+    return new Date(time(current.updatedAt) + 1).toISOString();
+  }
+
+  private applyLocal(record: PlannerRecord) {
+    const dirty = this.snapshot.dirty.includes(record.id) ? this.snapshot.dirty : [...this.snapshot.dirty, record.id];
+    this.commit({ records: { ...this.snapshot.records, [record.id]: record }, dirty });
+    void this.flush();
+  }
+
+  private commit(snapshot: Snapshot) {
+    this.snapshot = snapshot;
+    try {
+      this.storage.write(JSON.stringify(snapshot));
+    } catch {
+      // Full or blocked storage: keep working from memory.
+    }
+    this.emit();
+  }
+
+  private setStatus(status: SyncStatus) {
+    if (this.syncStatus === status) return;
+    this.syncStatus = status;
+    this.emit();
+  }
+
+  private emit() {
+    this.listeners.forEach((listener) => listener());
+  }
+}
+
+/** Row-level security refuses the write when the account is not one of the two members. */
+function isDenied(error: unknown) {
+  const code = (error as { code?: string } | null)?.code;
+  return code === "42501" || code === "PGRST301";
+}
+
+export function browserStorage(key = PLANNER_STORAGE_KEY): RecordStorage {
+  return {
+    read: () => window.localStorage.getItem(key),
+    write: (value) => window.localStorage.setItem(key, value),
+  };
+}

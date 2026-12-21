@@ -1,4 +1,4 @@
-import { BarChart3, Cake, Flame, Gamepad2, Heart, Images, Instagram, MapPin, ThumbsUp, UserRound } from "lucide-react";
+import { BarChart3, NotebookPen, Cake, Flame, Gamepad2, Heart, Images, Instagram, MapPin, ThumbsUp, UserRound } from "lucide-react";
 import { useState } from "react";
 import { ageOn, hilfiaCard, hilfiaSeasons, type StatSeason } from "../data/hilfiaCard";
 import { journeyProfile } from "../data/journey";
@@ -34,6 +34,10 @@ export function HilfiaCardSection() {
           <a href="#game">
             <Gamepad2 aria-hidden="true" size={18} />
             Main
+          </a>
+          <a href="/planner">
+            <NotebookPen aria-hidden="true" size={18} />
+            Planner
           </a>
         </nav>
         {view === "profile" ? <ProfileView /> : <StatsView />}

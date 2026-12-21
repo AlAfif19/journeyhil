@@ -2088,3 +2088,9 @@ button:focus-visible {
     animation-iteration-count: 1 !important;
   }
 }
+
+.planner-loading {
+  padding: 40vh 0;
+  font-family: "Pixelify Sans", monospace;
+  text-align: center;
+}
