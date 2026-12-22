@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { jakartaNow } from "../../lib/jakartaTime";
-import { browserStorage, PlannerStore, SHARED_SPACE, type PlannerKind } from "../../lib/plannerStore";
+import { browserStorage, PlannerStore, SHARED_SPACE, type PlannerKind, type PlannerRecord } from "../../lib/plannerStore";
 import { fetchMembers, supabase, supabaseRemote } from "../../lib/supabase";
 
 export const plannerStore = new PlannerStore(browserStorage());
@@ -14,15 +14,21 @@ export function usePlannerRecords<T>(kind: PlannerKind) {
 }
 
 /** What is on screen and whether it can be changed, plus a way to name who wrote an entry. */
-export function useSpaceView() {
+export function useSpaceView(kind?: PlannerKind) {
   const view = useSyncExternalStore(plannerStore.subscribe, plannerStore.getView);
   useSyncExternalStore(plannerStore.subscribe, () => plannerStore.members);
   const members = plannerStore.members;
   return {
     view,
-    readOnly: !plannerStore.canWrite,
+    readOnly: kind ? !plannerStore.canWriteKind(kind) : !plannerStore.canWrite,
     isShared: plannerStore.space === SHARED_SPACE,
     nameOf: (email?: string) => members.find((m) => m.email === email)?.name ?? "kamu",
+    /** Someone other than the planner's owner changed this entry last (or, when shared, someone other than its writer). */
+    editedByOther: (record: Pick<PlannerRecord, "updatedBy" | "createdBy" | "space">) => {
+      if (!record.updatedBy) return null;
+      const owner = record.space === SHARED_SPACE ? record.createdBy : record.space;
+      return record.updatedBy !== owner ? record.updatedBy : null;
+    },
   };
 }
 

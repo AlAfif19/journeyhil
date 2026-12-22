@@ -1432,3 +1432,21 @@
   font-size: 0.78rem !important;
   color: #6f5e88;
 }
+
+/* "diubah Alafif": the partner changed this entry in your schedule. */
+.planner-edited {
+  justify-self: start;
+  display: inline-block;
+  margin: 0.15rem 0 0;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-style: italic;
+  color: #8a2a5c;
+  background: #fbe0ec;
+}
+
+.schedule-card[data-now="true"] .planner-edited {
+  color: #8a2a5c;
+}

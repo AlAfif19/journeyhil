@@ -14,7 +14,7 @@ export const supabase: SupabaseClient | null =
       })
     : null;
 
-type Row = { id: string; kind: PlannerKind; data: unknown; deleted: boolean; updated_at: string; space: string; created_by: string | null };
+type Row = { id: string; kind: PlannerKind; data: unknown; deleted: boolean; updated_at: string; space: string; created_by: string | null; updated_by?: string | null };
 
 const toRecord = (row: Row): PlannerRecord => ({
   id: row.id,
@@ -24,6 +24,7 @@ const toRecord = (row: Row): PlannerRecord => ({
   updatedAt: new Date(row.updated_at).toISOString(),
   space: row.space,
   createdBy: row.created_by ?? undefined,
+  updatedBy: row.updated_by ?? undefined,
 });
 
 /** The two members and their names; only a signed-in member can read this list. */
@@ -36,7 +37,7 @@ export async function fetchMembers(client: SupabaseClient) {
 export function supabaseRemote(client: SupabaseClient): RemoteStore {
   return {
     async pull() {
-      const { data, error } = await client.from("planner_items").select("id, kind, data, deleted, updated_at, space, created_by");
+      const { data, error } = await client.from("planner_items").select("id, kind, data, deleted, updated_at, space, created_by, updated_by");
       if (error) throw error;
       return (data as Row[]).map(toRecord);
     },

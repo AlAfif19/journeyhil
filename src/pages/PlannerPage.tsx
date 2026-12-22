@@ -115,10 +115,10 @@ function SpaceSwitch() {
       </div>
       <p className="planner-space-note" aria-live="polite">
         {readOnly
-          ? `Kamu sedang melihat planner pasanganmu (${partnerName}). Hanya bisa dilihat, tidak bisa diubah.`
+          ? `Kamu sedang melihat planner pasanganmu (${partnerName}). Hanya bisa dilihat, kecuali Jadwal: perubahanmu di sana ditandai “diubah oleh”.`
           : view === "bareng"
             ? "Planner bareng: kalian berdua bisa mengisi, dan setiap entri ditandai siapa yang menulis."
-            : `Planner pribadimu. ${partnerName} bisa melihat, tapi tidak bisa mengubah.`}
+            : `Planner pribadimu. ${partnerName} bisa melihat, dan hanya bisa ikut mengubah Jadwal.`}
       </p>
     </div>
   );

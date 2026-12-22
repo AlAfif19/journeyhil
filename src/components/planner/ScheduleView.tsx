@@ -20,7 +20,7 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
   const firstDay = now.weekday;
   const [shownDay, setShownDay] = useState(firstDay);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const { readOnly, isShared, nameOf } = useSpaceView();
+  const { readOnly, isShared, nameOf, editedByOther } = useSpaceView("schedule");
   const infoId = fixedIdFor(plannerStore.space, "jadwal-info");
   const infoRecord = records.find((record) => record.id === infoId);
   const info: ScheduleInfo = { ...emptyInfo, ...(infoRecord?.data as unknown as Partial<ScheduleInfo>) };
@@ -71,6 +71,7 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
               <BlurField label={label} value={info[key]} disabled={readOnly} onCommit={(value) => saveInfo({ [key]: value })} />
             </label>
           ))}
+          {infoRecord && editedByOther(infoRecord) && <p className="planner-edited">terakhir diubah {nameOf(editedByOther(infoRecord)!)}</p>}
         </div>
       </header>
 
@@ -122,6 +123,7 @@ export function ScheduleView({ now }: { now: JakartaNow }) {
                           </span>
                         )}
                         {isShared && <Author name={nameOf(record.createdBy)} />}
+                        {editedByOther(record) && <span className="planner-edited">diubah {nameOf(editedByOther(record)!)}</span>}
                       </button>
                     </li>
                   );

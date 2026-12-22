@@ -187,6 +187,30 @@ describe("PlannerStore", () => {
     expect(store.get("b1")).toMatchObject({ space: "bareng", createdBy: "h@x.id" });
   });
 
+  it("lets a member change the partner's schedule, and records who changed it", async () => {
+    const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-22T08:00:00Z"), newId);
+    const remote = fakeRemote([
+      { id: "kelas", kind: "schedule", data: { subject: "Kimia" }, deleted: false, updatedAt: "2026-12-22T07:00:00Z", space: "h@x.id", createdBy: "h@x.id", updatedBy: "h@x.id" },
+      { id: "tugas", kind: "todo", data: { text: "punya Hilfia" }, deleted: false, updatedAt: "2026-12-22T07:00:00Z", space: "h@x.id", createdBy: "h@x.id" },
+    ]);
+    store.setIdentity("a@x.id", [
+      { email: "a@x.id", name: "Alafif" },
+      { email: "h@x.id", name: "Hilfia" },
+    ]);
+    await store.connect(remote);
+    store.setView("partner");
+
+    store.put("schedule", { subject: "Kimia Lingkungan" }, "kelas");
+    const added = store.put("schedule", { subject: "Hidrologi" });
+    store.put("todo", { text: "diubah?" }, "tugas");
+    await flushTasks();
+
+    expect(store.get("kelas")).toMatchObject({ data: { subject: "Kimia Lingkungan" }, space: "h@x.id", createdBy: "h@x.id", updatedBy: "a@x.id" });
+    expect(store.get(added)).toMatchObject({ space: "h@x.id", updatedBy: "a@x.id" });
+    expect(store.get("tugas")?.data).toEqual({ text: "punya Hilfia" });
+    expect(remote.table.get("kelas")?.updatedBy).toBe("a@x.id");
+  });
+
   it("shows only your own planner when signed out", () => {
     const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T08:00:00Z"), newId);
     store.setView("bareng");

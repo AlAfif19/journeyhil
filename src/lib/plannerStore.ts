@@ -10,7 +10,12 @@ export type PlannerRecord<T = unknown> = {
   space?: string;
   /** Email of whoever first wrote it. */
   createdBy?: string;
+  /** Email of whoever changed it last. */
+  updatedBy?: string;
 };
+
+/** Parts of the partner's planner the other member may also change; each change is marked with who made it. */
+export const PARTNER_EDITABLE: ReadonlySet<PlannerKind> = new Set(["schedule"]);
 
 /** Which planner is on screen: your own, your partner's (read only) or the shared one. */
 export type PlannerView = "mine" | "partner" | "bareng";
@@ -117,6 +122,10 @@ export class PlannerStore {
     return this.currentView !== "partner";
   }
 
+  canWriteKind(kind: PlannerKind) {
+    return this.canWrite || PARTNER_EDITABLE.has(kind);
+  }
+
   setView(view: PlannerView) {
     if (view === this.currentView || (view !== "mine" && this.me === LOCAL_SPACE)) return;
     this.currentView = view;
@@ -164,7 +173,7 @@ export class PlannerStore {
 
   put<T>(kind: PlannerKind, data: T, id?: string) {
     const recordId = id ?? this.newId();
-    if (!this.canWrite) return recordId;
+    if (!this.canWriteKind(kind)) return recordId;
     const current = this.snapshot.records[recordId];
     const record: PlannerRecord<T> = {
       id: recordId,
@@ -175,6 +184,7 @@ export class PlannerStore {
       // An edit keeps the entry where it is and who wrote it.
       space: current?.space ?? this.space,
       createdBy: current?.createdBy ?? this.me,
+      updatedBy: this.me,
     };
     this.applyLocal(record);
     return record.id;
@@ -182,8 +192,8 @@ export class PlannerStore {
 
   remove(id: string) {
     const current = this.snapshot.records[id];
-    if (!current || !this.canWrite) return;
-    this.applyLocal({ ...current, deleted: true, updatedAt: this.stamp(id) });
+    if (!current || !this.canWriteKind(current.kind)) return;
+    this.applyLocal({ ...current, deleted: true, updatedAt: this.stamp(id), updatedBy: this.me });
   }
 
   /** Takes in records from the database, keeping whichever side was edited last. */
