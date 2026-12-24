@@ -1,13 +1,15 @@
 import { Check, Pencil, Plus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { formatShortDate, type JakartaNow } from "../../lib/jakartaTime";
-import { sortTodos, type TodoEntry } from "../../lib/plannerLogic";
+import { matchesQuery } from "../../lib/listSearch";
+import { sortTodos, type TodoEntry, type TodoSort } from "../../lib/plannerLogic";
+import { ListTools } from "./ListTools";
 import { PlannerDialog } from "./PlannerDialog";
 import { Author, plannerArt, PrintHead } from "./printables";
 import { plannerStore, usePlannerRecords, useSpaceView } from "./plannerHooks";
 import { addRecord, removeRecord, saveRecord } from "./plannerToast";
 
-type Filter = "semua" | "belum" | "selesai";
+type Filter = "semua" | "belum" | "selesai" | "hari ini" | "terlambat";
 type Editing = { id: string; entry: TodoEntry };
 
 export function TodoView({ now }: { now: JakartaNow }) {
@@ -16,11 +18,18 @@ export function TodoView({ now }: { now: JakartaNow }) {
   const [due, setDue] = useState("");
   const [filter, setFilter] = useState<Filter>("belum");
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<TodoSort>("tenggat");
   const { readOnly, isShared, nameOf } = useSpaceView();
 
-  const sorted = sortTodos(records);
   const doneCount = records.filter((r) => r.data.done).length;
-  const shown = sorted.filter((r) => filter === "semua" || (filter === "selesai") === r.data.done);
+  const keep = (entry: TodoEntry) => {
+    if (filter === "belum" || filter === "selesai") return (filter === "selesai") === entry.done;
+    if (filter === "hari ini") return !entry.done && entry.due === now.date;
+    if (filter === "terlambat") return !entry.done && Boolean(entry.due) && entry.due < now.date;
+    return true;
+  };
+  const shown = sortTodos(records, sort).filter((r) => keep(r.data) && matchesQuery(query, r.data.text));
 
   function add(event: FormEvent) {
     event.preventDefault();
@@ -61,13 +70,29 @@ export function TodoView({ now }: { now: JakartaNow }) {
       </form>
       )}
 
-      <div className="planner-chips" role="group" aria-label="Saring tugas">
-        {(["belum", "selesai", "semua"] as Filter[]).map((value) => (
-          <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
-            {value}
-          </button>
-        ))}
-      </div>
+      <ListTools
+        query={query}
+        onQuery={setQuery}
+        placeholder="cari tugas…"
+        sort={sort}
+        onSort={setSort}
+        sorts={[
+          { id: "tenggat", label: "Tenggat terdekat" },
+          { id: "terbaru", label: "Terbaru ditambah" },
+          { id: "terlama", label: "Terlama ditambah" },
+          { id: "az", label: "A–Z" },
+        ]}
+        shown={shown.length}
+        total={records.length}
+      >
+        <div className="planner-chips" role="group" aria-label="Saring tugas">
+          {(["belum", "selesai", "semua", "hari ini", "terlambat"] as Filter[]).map((value) => (
+            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
+              {value}
+            </button>
+          ))}
+        </div>
+      </ListTools>
 
       <ul className="todo-list">
         {shown.map((record) => {
@@ -118,7 +143,7 @@ export function TodoView({ now }: { now: JakartaNow }) {
         })}
       </ul>
       {shown.length === 0 && records.length > 0 && (
-        <p className="planner-empty">{filter === "belum" ? "semua beres, hebat! ♥" : "belum ada yang selesai"}</p>
+        <p className="planner-empty">{query ? `tidak ada tugas yang cocok dengan “${query}”` : filter === "belum" ? "semua beres, hebat! ♥" : "tidak ada tugas di sini"}</p>
       )}
       <div className="print-lines" aria-hidden="true" />
       <img className="print-peek print-peek-right" src={plannerArt.sit} alt="" aria-hidden="true" loading="lazy" />

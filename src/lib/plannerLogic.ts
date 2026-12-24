@@ -39,7 +39,12 @@ export function isOngoing(entry: ScheduleEntry, weekday: number, minutes: number
   return entry.day === weekday && toMinutes(entry.start) <= minutes && minutes < toMinutes(entry.end);
 }
 
-export function sortTodos(records: PlannerRecord<TodoEntry>[]) {
+export type TodoSort = "tenggat" | "terbaru" | "terlama" | "az";
+
+export function sortTodos(records: PlannerRecord<TodoEntry>[], sort: TodoSort = "tenggat") {
+  if (sort === "terbaru") return [...records].sort((a, b) => b.data.createdAt.localeCompare(a.data.createdAt));
+  if (sort === "terlama") return [...records].sort((a, b) => a.data.createdAt.localeCompare(b.data.createdAt));
+  if (sort === "az") return [...records].sort((a, b) => a.data.text.localeCompare(b.data.text, "id"));
   return [...records].sort((a, b) => {
     if (a.data.done !== b.data.done) return a.data.done ? 1 : -1;
     if (a.data.due !== b.data.due) return !a.data.due ? 1 : !b.data.due ? -1 : a.data.due.localeCompare(b.data.due);

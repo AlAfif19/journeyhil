@@ -1450,3 +1450,69 @@
 .schedule-card[data-now="true"] .planner-edited {
   color: #8a2a5c;
 }
+
+/* Search, filters and sort above a list */
+.list-tools {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+
+.list-tools-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.list-search {
+  display: flex !important;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: 0.4rem !important;
+  min-width: 0;
+  padding: 0 0.3rem 0 0.7rem;
+  border: 1.5px solid var(--pl-line, #d9c8ec);
+  border-radius: 999px;
+  color: #6e4fa3;
+  background: #fff;
+}
+
+.list-search:focus-within {
+  outline: 2px solid #a38fbe;
+}
+
+.planner-page .list-search input,
+.list-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+}
+
+.list-sort {
+  display: flex !important;
+  align-items: center;
+  gap: 0.3rem !important;
+  color: #6e4fa3;
+}
+
+.planner-page .list-sort select,
+.list-sort select {
+  min-height: 40px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.list-tools-filters .planner-chips {
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.list-count {
+  min-height: 1em;
+  font-size: 0.75rem;
+  color: #6f5e88;
+}

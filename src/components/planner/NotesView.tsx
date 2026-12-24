@@ -13,6 +13,8 @@ import {
   type WeeklyPlan,
 } from "../../lib/notesLogic";
 import { scheduleDays } from "../../lib/plannerLogic";
+import { matchesQuery } from "../../lib/listSearch";
+import { ListTools } from "./ListTools";
 import { PlannerDialog } from "./PlannerDialog";
 import { plannerStore, usePlannerRecords, useSpaceView } from "./plannerHooks";
 import { addRecord, notify, removeRecord, saveRecord } from "./plannerToast";
@@ -240,7 +242,12 @@ function NotesCard({ readOnly }: { readOnly: boolean }) {
   const records = usePlannerRecords<Note>("note");
   const { isShared, nameOf } = useSpaceView();
   const [editing, setEditing] = useState<Editing | null>(null);
-  const notes = [...records].sort((a, b) => b.data.createdAt.localeCompare(a.data.createdAt));
+  const [query, setQuery] = useState("");
+  const [label, setLabel] = useState<NoteLabel | "semua">("semua");
+  const [sort, setSort] = useState<"terbaru" | "terlama">("terbaru");
+  const notes = [...records]
+    .filter((r) => (label === "semua" || r.data.label === label) && matchesQuery(query, r.data.title, r.data.body))
+    .sort((a, b) => (sort === "terbaru" ? -1 : 1) * a.data.createdAt.localeCompare(b.data.createdAt));
 
   function save() {
     if (!editing || (!editing.note.title.trim() && !editing.note.body.trim())) return;
@@ -261,7 +268,30 @@ function NotesCard({ readOnly }: { readOnly: boolean }) {
           </button>
         )}
       </div>
-      {notes.length === 0 && <p className="planner-empty">belum ada catatan</p>}
+      {records.length > 0 && (
+        <ListTools
+          query={query}
+          onQuery={setQuery}
+          placeholder="cari catatan…"
+          sort={sort}
+          onSort={setSort}
+          sorts={[
+            { id: "terbaru", label: "Terbaru" },
+            { id: "terlama", label: "Terlama" },
+          ]}
+          shown={notes.length}
+          total={records.length}
+        >
+          <div className="planner-chips" role="group" aria-label="Saring label">
+            {(["semua", ...noteLabels.map((l) => l.id)] as const).map((id) => (
+              <button key={id} type="button" aria-pressed={label === id} onClick={() => setLabel(id)}>
+                {id === "semua" ? "semua" : noteLabels.find((l) => l.id === id)?.label}
+              </button>
+            ))}
+          </div>
+        </ListTools>
+      )}
+      {notes.length === 0 && <p className="planner-empty">{records.length ? "tidak ada catatan yang cocok" : "belum ada catatan"}</p>}
       <ul className="nt-note-list">
         {notes.map((record) => {
           const Icon = labelIcons[record.data.label] ?? NotebookPen;

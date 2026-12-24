@@ -4,6 +4,8 @@ import { useState } from "react";
 import { formatShortDate, type JakartaNow } from "../../lib/jakartaTime";
 import { compressCover, emptyJournal, journalLabels, journalStatus, rateRows, type JournalEntry, type JournalType, type RateKey } from "../../lib/journalLogic";
 import type { PlannerRecord } from "../../lib/plannerStore";
+import { matchesQuery } from "../../lib/listSearch";
+import { ListTools } from "./ListTools";
 import { usePlannerRecords, useSpaceView } from "./plannerHooks";
 import { addRecord, notify, removeRecord, saveRecord } from "./plannerToast";
 import { Author, plannerArt } from "./printables";
@@ -32,12 +34,21 @@ export function JournalView({ now }: { now: JakartaNow }) {
   const { readOnly, isShared, nameOf } = useSpaceView();
   const [open, setOpen] = useState<Open | null>(null);
   const [filter, setFilter] = useState<JournalType | "semua">("semua");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"terbaru" | "rating" | "az" | "selesai">("terbaru");
 
   if (open) return <JournalSheet open={open} onChange={(draft) => setOpen({ ...open, draft })} onDone={() => setOpen(null)} />;
 
+  const order: Record<typeof sort, (a: PlannerRecord<JournalEntry>, b: PlannerRecord<JournalEntry>) => number> = {
+    terbaru: (a, b) => b.data.createdAt.localeCompare(a.data.createdAt),
+    rating: (a, b) => b.data.rating - a.data.rating,
+    az: (a, b) => a.data.title.localeCompare(b.data.title, "id"),
+    // Unfinished ones go last.
+    selesai: (a, b) => (b.data.finishedOn || "").localeCompare(a.data.finishedOn || ""),
+  };
   const sorted = [...records]
-    .filter((r) => filter === "semua" || r.data.type === filter)
-    .sort((a, b) => b.data.createdAt.localeCompare(a.data.createdAt));
+    .filter((r) => (filter === "semua" || r.data.type === filter) && matchesQuery(query, r.data.title, r.data.author, r.data.genre, r.data.characters, r.data.quotes))
+    .sort(order[sort]);
 
   function start(type: JournalType, record?: PlannerRecord<JournalEntry>) {
     const draft = record ? { ...emptyJournal(record.data.type, now.date), ...record.data } : emptyJournal(type, now.date);
@@ -65,15 +76,33 @@ export function JournalView({ now }: { now: JakartaNow }) {
         )}
       </header>
 
-      <div className="planner-chips" role="group" aria-label="Saring jurnal">
-        {(["semua", "buku", "film", "kencan"] as const).map((value) => (
-          <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
-            {value}
-          </button>
-        ))}
-      </div>
+      <ListTools
+        query={query}
+        onQuery={setQuery}
+        placeholder="cari judul, penulis, kutipan…"
+        sort={sort}
+        onSort={setSort}
+        sorts={[
+          { id: "terbaru", label: "Terbaru ditambah" },
+          { id: "rating", label: "Bintang terbanyak" },
+          { id: "selesai", label: "Baru selesai" },
+          { id: "az", label: "Judul A–Z" },
+        ]}
+        shown={sorted.length}
+        total={records.length}
+      >
+        <div className="planner-chips" role="group" aria-label="Saring jurnal">
+          {(["semua", "buku", "film", "kencan"] as const).map((value) => (
+            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
+              {value}
+            </button>
+          ))}
+        </div>
+      </ListTools>
 
-      {sorted.length === 0 ? (
+      {records.length > 0 && sorted.length === 0 ? (
+        <p className="planner-empty">tidak ada jurnal yang cocok</p>
+      ) : sorted.length === 0 ? (
         <div className="jr-empty">
           <img src={plannerArt.sit} alt="" aria-hidden="true" />
           <p>Belum ada catatan. Habis baca buku, nonton film, atau kencan? Tulis kesannya di sini.</p>

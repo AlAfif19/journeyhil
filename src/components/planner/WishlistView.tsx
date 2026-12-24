@@ -20,6 +20,8 @@ import {
   type WishReason,
   type WishStatus,
 } from "../../lib/wishLogic";
+import { matchesQuery } from "../../lib/listSearch";
+import { ListTools } from "./ListTools";
 import { usePlannerRecords, useSpaceView } from "./plannerHooks";
 import { addRecord, removeRecord, saveRecord } from "./plannerToast";
 import { Author } from "./printables";
@@ -100,15 +102,28 @@ export function WishlistView({ now }: { now: JakartaNow }) {
   const records = usePlannerRecords<WishEntry>("wish");
   const [open, setOpen] = useState<Open | null>(null);
   const { readOnly, isShared, nameOf } = useSpaceView();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"semua" | "menunggu" | "siap" | "dibeli" | "dilewati">("semua");
+  const [sort, setSort] = useState<"terbaru" | "ingin" | "murah" | "segera">("terbaru");
 
   if (open) {
     return <WishSheet now={now} open={open} onChange={(draft) => setOpen({ ...open, draft })} onDone={() => setOpen(null)} />;
   }
 
-  const sorted = [...records].sort((a, b) => b.data.createdAt.localeCompare(a.data.createdAt));
+  const allStatuses = records.map((record) => wishStatus(record.data, now.date));
+  const waiting = allStatuses.filter((s) => s.kind === "menunggu").length;
+  const ready = allStatuses.filter((s) => s.kind === "siap").length;
+  const price = (r: PlannerRecord<WishEntry>) => bestPrice(r.data.prices)?.total ?? Infinity;
+  const order: Record<typeof sort, (a: PlannerRecord<WishEntry>, b: PlannerRecord<WishEntry>) => number> = {
+    terbaru: (a, b) => b.data.createdAt.localeCompare(a.data.createdAt),
+    ingin: (a, b) => b.data.want - a.data.want,
+    murah: (a, b) => price(a) - price(b),
+    segera: (a, b) => reevaluateOn(a.data).localeCompare(reevaluateOn(b.data)),
+  };
+  const sorted = [...records]
+    .filter((r) => (filter === "semua" || wishStatus(r.data, now.date).kind === filter) && matchesQuery(query, r.data.item, r.data.details, r.data.realReason))
+    .sort(order[sort]);
   const statuses = sorted.map((record) => wishStatus(record.data, now.date));
-  const waiting = statuses.filter((s) => s.kind === "menunggu").length;
-  const ready = statuses.filter((s) => s.kind === "siap").length;
   const saved = records.reduce((sum, record) => sum + savedBy(record.data), 0);
 
   function start(record?: PlannerRecord<WishEntry>) {
@@ -137,7 +152,43 @@ export function WishlistView({ now }: { now: JakartaNow }) {
         )}
       </div>
 
-      {sorted.length === 0 ? (
+      {records.length > 0 && (
+        <ListTools
+          query={query}
+          onQuery={setQuery}
+          placeholder="cari barang…"
+          sort={sort}
+          onSort={setSort}
+          sorts={[
+            { id: "terbaru", label: "Terbaru ditambah" },
+            { id: "ingin", label: "Paling diinginkan" },
+            { id: "murah", label: "Termurah" },
+            { id: "segera", label: "Segera dinilai ulang" },
+          ]}
+          shown={sorted.length}
+          total={records.length}
+        >
+          <div className="planner-chips" role="group" aria-label="Saring wishlist">
+            {(
+              [
+                ["semua", "semua"],
+                ["menunggu", "ditahan"],
+                ["siap", "siap diputuskan"],
+                ["dibeli", "dibeli"],
+                ["dilewati", "dilewati"],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </ListTools>
+      )}
+
+      {records.length > 0 && sorted.length === 0 ? (
+        <p className="planner-empty">tidak ada barang yang cocok</p>
+      ) : sorted.length === 0 ? (
         <div className="wish-empty">
           <img src={art.sit} alt="" aria-hidden="true" />
           <p>Ada barang yang lagi bikin pengin checkout? Tulis di sini dulu, terus tahan beberapa hari.</p>
