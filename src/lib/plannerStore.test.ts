@@ -132,6 +132,30 @@ describe("PlannerStore", () => {
     expect(store.status).toBe("denied");
   });
 
+  it("still sends the rest when the database refuses one stale entry", async () => {
+    const storage = memoryStorage();
+    const me = "a@x.com";
+    const stale: PlannerRecord = { id: "old", kind: "todo", data: { text: "lama" }, deleted: false, updatedAt: "2026-12-20T00:00:00Z", space: "h@x.com" };
+    storage.write(JSON.stringify({ records: { old: stale }, dirty: ["old"] }));
+    const store = new PlannerStore(storage, clockFrom("2026-12-21T08:00:00Z"), newId);
+    store.setIdentity(me, [{ email: me, name: "A" }, { email: "h@x.com", name: "H" }]);
+    store.setView("bareng");
+    const remote = fakeRemote();
+    const push = remote.push;
+    remote.push = async (records) => {
+      if (records.some((r) => r.space === "h@x.com")) throw { code: "42501", message: "row-level security" };
+      return push(records);
+    };
+
+    const id = store.put("todo", { text: "fork braga" });
+    await store.connect(remote);
+
+    expect(remote.table.has(id)).toBe(true);
+    expect(store.get("old")).toBeUndefined();
+    expect(store.pendingCount).toBe(0);
+    expect(store.status).toBe("synced");
+  });
+
   it("edits an entry from the other device even when this clock runs behind", async () => {
     const store = new PlannerStore(memoryStorage(), clockFrom("2026-12-21T08:00:00Z"), newId);
     const remote = fakeRemote([{ id: "y", kind: "todo", data: { text: "dari laptop" }, deleted: false, updatedAt: "2026-12-21T09:00:00Z" }]);

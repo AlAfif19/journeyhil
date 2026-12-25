@@ -257,7 +257,7 @@ export class PlannerStore {
     try {
       while (this.remote === remote && this.snapshot.dirty.length > 0) {
         const sent = this.snapshot.dirty.map((id) => this.snapshot.records[id]).filter(Boolean);
-        await remote.push(sent);
+        await this.pushAllowed(remote, sent);
         // Anything edited again while the request was out stays waiting for the next round.
         const confirmed = new Set(sent.filter((r) => this.snapshot.records[r.id]?.updatedAt === r.updatedAt).map((r) => r.id));
         this.commit({ records: this.snapshot.records, dirty: this.snapshot.dirty.filter((id) => !confirmed.has(id)) });
@@ -267,6 +267,33 @@ export class PlannerStore {
     } catch (error) {
       if (this.remote === remote) this.setStatus(isDenied(error) ? "denied" : "offline");
     }
+  }
+
+  /**
+   * One entry the database refuses (say, a stale copy from the partner's planner) must not hold back
+   * the rest. For a member, refused entries are sent one by one, dropped here and taken back from the database.
+   */
+  private async pushAllowed(remote: RemoteStore, sent: PlannerRecord[]) {
+    try {
+      await remote.push(sent);
+      return;
+    } catch (error) {
+      const isMember = this.memberList.some((m) => m.email === this.me);
+      if (!isMember || (error as { code?: string } | null)?.code !== "42501") throw error;
+    }
+    const refused = new Set<string>();
+    for (const record of sent) {
+      try {
+        await remote.push([record]);
+      } catch (error) {
+        if ((error as { code?: string } | null)?.code !== "42501") throw error;
+        refused.add(record.id);
+      }
+    }
+    const records = { ...this.snapshot.records };
+    refused.forEach((id) => delete records[id]);
+    this.commit({ records, dirty: this.snapshot.dirty.filter((id) => !refused.has(id)) });
+    this.merge(await remote.pull());
   }
 
   /** A device whose clock runs behind must still produce a later time than the entry it edits. */
